@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>कृष्णा डेयरी मैनेजमेंट पोर्टल - प्रीमियम होम</title>
+    <style>
+        :root {
+            --bg-main: #0b0f19;
+            --bg-card: rgba(30, 41, 59, 0.6);
+            --border-glow: rgba(99, 102, 241, 0.15);
+            --accent-blue: #3b82f6;
+            --accent-indigo: #6366f1;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            overflow-x: hidden;
+            position: relative;
+            padding-bottom: 40px;
+        }
+
+        /* बैकग्राउंड ग्लो */
+        .bg-glow-wrapper {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        .bg-glow-wrapper::before {
+            content: '';
+            position: absolute;
+            top: -10%;
+            left: -10%;
+            width: 50vw;
+            height: 50vw;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.12) 0%, transparent 70%);
+        }
+
+        .bg-glow-wrapper::after {
+            content: '';
+            position: absolute;
+            bottom: 5%;
+            right: -10%;
+            width: 50vw;
+            height: 50vw;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.08) 0%, transparent 70%);
+        }
+
+        /* मुख्य ऐप कंटेनर (लॉगिन के बाद ही दिखेगा) */
+        .portal-container {
+            width: 100%;
+            max-width: 950px;
+            padding: 40px 20px;
+            z-index: 10; 
+            margin: 0 auto;
+            display: none;
+        }
+
+        /* लॉगिन स्क्रीन स्टाइल */
+        .auth-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--bg-main);
+            z-index: 200;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .auth-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 28px;
+            width: 100%;
+            max-width: 420px;
+            padding: 40px 30px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+            text-align: center;
+            z-index: 210;
+        }
+
+        .auth-card h2 {
+            font-size: 26px;
+            margin-bottom: 8px;
+            font-weight: 800;
+            background: linear-gradient(to right, #ffffff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .auth-card p {
+            color: var(--text-muted);
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        /* एरर मैसेज स्टाइल */
+        .error-message {
+            color: var(--accent-red);
+            font-size: 13px;
+            margin-top: 5px;
+            text-align: left;
+            display: none;
+            font-weight: 500;
+        }
+
+        /* भूल गए पासवर्ड लिंक */
+        .forgot-password-link {
+            display: block;
+            text-align: right;
+            font-size: 13px;
+            color: var(--accent-blue);
+            text-decoration: none;
+            margin-top: 8px;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .forgot-password-link:hover {
+            color: var(--accent-indigo);
+            text-decoration: underline;
+        }
+
+        /* टॉप बार */
+        .top-widgets-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 12px 25px;
+            border-radius: 50px;
+            margin-bottom: 40px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+
+        .widget-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .widget-item span {
+            color: var(--text-main);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-green);
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 8px var(--accent-green);
+            animation: pulse 1.5s infinite;
+        }
+
+        /* ब्रांड हेडर */
+        .brand-header {
+            text-align: center;
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        .brand-badge {
+            background: linear-gradient(135deg, var(--accent-indigo), var(--accent-blue));
+            color: white;
+            padding: 6px 18px;
+            border-radius: 50px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: inline-block;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.25);
+        }
+
+        .brand-header h1 {
+            font-size: 38px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #ffffff, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .brand-header p {
+            color: var(--text-muted);
+            font-size: 15px;
+            margin-bottom: 6px;
+        }
+
+        .brand-header .contact-info {
+            font-size: 14px;
+            color: var(--accent-blue);
+            font-weight: 500;
+            margin-top: 5px;
+        }
+
+        /* हेडर बटन ग्रुप */
+        .header-buttons {
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            gap: 10px;
+        }
+
+        .settings-toggle-btn, .logout-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-main);
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 18px;
+            transition: background 0.3s, transform 0.3s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .settings-toggle-btn:hover {
+            background: var(--accent-indigo);
+            transform: rotate(45deg);
+        }
+
+        .logout-btn:hover {
+            background: var(--accent-red);
+        }
+
+        /* कॉन्फ़िगरेशन पैनल पॉपअप */
+        .config-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .config-popup-box {
+            background: #111827;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            width: 100%;
+            max-width: 450px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+
+        .config-popup-box h2 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: var(--text-main);
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            border-color: var(--accent-indigo);
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.2);
+        }
+
+        .popup-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .popup-btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-save {
+            background: linear-gradient(135deg, var(--accent-green), #059669);
+            color: white;
+        }
+
+        .btn-cancel {
+            background: rgba(255,255,255,0.05);
+            color: var(--text-muted);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .btn-cancel:hover {
+            color: white;
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* मुख्य ग्रिड */
+        .portal-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        .portal-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 24px;
+            padding: 35px 30px;
+            display: flex;
+            flex-direction: column;
+            color: var(--text-main);
+            text-decoration: none;
+            position: relative;
+            transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .portal-card:hover {
+            transform: translateY(-6px);
+            border-color: var(--accent-indigo);
+            box-shadow: 0 15px 35px rgba(99, 102, 241, 0.18);
+        }
+
+        .card-header-flex {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .card-icon-box {
+            width: 60px;
+            height: 60px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+
+        .icon-supplier {
+            background: rgba(16, 185, 129, 0.12);
+            color: var(--accent-green);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .icon-consumer {
+            background: rgba(59, 130, 246, 0.12);
+            color: var(--accent-blue);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .portal-card h3 {
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .portal-card p {
+            color: var(--text-muted);
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            flex-grow: 1;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+
+        .btn-green-glow {
+            background: linear-gradient(135deg, var(--accent-green), #059669);
+            color: white;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);
+        }
+
+        .btn-blue-glow {
+            background: linear-gradient(135deg, var(--accent-blue), #2563eb);
+            color: white;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.2);
+        }
+
+        /* क्विक डायरी नोट्स */
+        .bottom-row-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+        }
+
+        .notebook-card {
+            background: rgba(30, 41, 59, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 20px;
+            padding: 25px;
+        }
+
+        .notebook-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #e2e8f0;
+        }
+
+        .notebook-textarea {
+            width: 100%;
+            height: 90px;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 12px;
+            color: var(--text-main);
+            font-size: 14px;
+            resize: none;
+            outline: none;
+            transition: border 0.3s;
+        }
+
+        .notebook-textarea:focus {
+            border-color: var(--accent-indigo);
+        }
+
+        .portal-footer {
+            text-align: center;
+            margin-top: 40px;
+            color: var(--text-muted);
+            font-size: 13px;
+            letter-spacing: 0.5px;
+        }
+
+        /* रिस्पॉन्सिव मीडिया क्वेरी */
+        @media (max-width: 700px) {
+            .portal-grid {
+                grid-template-columns: 1fr;
+            }
+            .top-widgets-bar {
+                flex-direction: column;
+                gap: 10px;
+                border-radius: 20px;
+                text-align: center;
+            }
+            .brand-header h1 {
+                font-size: 30px;
+            }
+            .header-buttons {
+                position: relative;
+                margin: 15px auto 0 auto;
+                right: 0;
+                top: 0;
+                transform: none;
+                justify-content: center;
+            }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-glow-wrapper"></div>
+
+    <!-- लॉगिन / साइनअप फॉर्म -->
+    <div class="auth-overlay" id="authOverlay">
+        <div class="auth-card">
+            <h2>🥛 डेयरी क्लाउड लॉगिन</h2>
+            <p>अपनी डेयरी का रिकॉर्ड कहीं भी देखने के लिए लॉगिन करें</p>
+            
+            <div class="form-group">
+                <label>ईमेल आईडी</label>
+                <input type="email" id="auth-email" placeholder="अपना रजिस्टर्ड ईमेल डालें">
+                <!-- ईमेल का एरर मैसेज -->
+                <div id="email-error" class="error-message"></div>
+            </div>
+            
+            <div class="form-group">
+                <label>पासवर्ड</label>
+                <input type="password" id="auth-password" placeholder="अपना पासवर्ड डालें">
+                <!-- पासवर्ड का एरर मैसेज -->
+                <div id="password-error" class="error-message"></div>
+                <!-- भूल गए पासवर्ड लिंक -->
+                <a class="forgot-password-link" id="btn-forgot-password">पासवर्ड भूल गए?</a>
+            </div>
+            
+            <div class="popup-buttons" style="margin-top: 20px;">
+                <button class="popup-btn btn-save" id="btn-login">लॉगिन करें 🔑</button>
+                <button class="popup-btn btn-cancel" id="btn-signup">नया अकाउंट 📝</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- मुख्य ऐप पोर्टल -->
+    <div class="portal-container" id="portalContainer">
+        
+        <div class="top-widgets-bar">
+            <div class="widget-item">
+                <span class="status-dot"></span> क्लाउड सर्वर: <span>ऑनलाइन / सुरक्षित</span>
+            </div>
+            <div class="widget-item">
+                दिनांक: <span id="live-date">14 जुलाई 2026</span>
+            </div>
+            <div class="widget-item">
+                समय: <span id="live-time">12:30 PM</span>
+            </div>
+        </div>
+        
+        <div class="brand-header">
+            <span class="brand-badge" id="user-badge">यूज़र आईडी: लोड हो रहा है...</span>
+            <h1 id="lbl-dairy-name">कृष्णा डेयरी मैनेजमेंट सिस्टम</h1>
+            <p id="lbl-dairy-address">सटीक वर्गीकरण और सुरक्षित स्थानीय डेटाबेस स्टोरेज</p>
+            <div id="lbl-dairy-phone" class="contact-info">📞 संपर्क: सेट नहीं है</div>
+            
+            <div class="header-buttons">
+                <button class="settings-toggle-btn" onclick="openConfigModal()" title="डेयरी प्रोफ़ाइल बदलें">⚙️</button>
+                <button class="logout-btn" id="btn-logout" title="लॉगआउट करें">🚪</button>
+            </div>
+        </div>
+
+        <div class="portal-grid">
+            
+            <a href="dudh_dena.html" class="portal-card">
+                <div class="card-header-flex">
+                    <div class="card-icon-box icon-supplier">🥛</div>
+                    <h3>दूध देने वाले का रिकॉर्ड</h3>
+                </div>
+                <p>डेयरी पर दूध लाकर देने वाले सभी सम्मानित किसानों और पशुपालकों की दैनिक एंट्रीज, कुल मात्रा और उनके खातों का पूरा विवरण प्रबंधित करने के लिए यहाँ क्लिक करें।</p>
+                <div class="action-btn btn-green-glow">
+                    एंट्री PANEL खोलें ➔
+                </div>
+            </a>
+
+            <a href="dudh_lena.html" class="portal-card">
+                <div class="card-header-flex">
+                    <div class="card-icon-box icon-consumer">🚶‍♂️</div>
+                    <h3>दूध ले जाने वाले का रिकॉर्ड</h3>
+                </div>
+                <p>डेयरी से नियमित रूप से दूध ले जाने वाले सभी ग्राहकों, घरों और दुकानों का दैनिक विवरण, मासिक कैलेंडर और कुल बकाया bill जनरेशन सिस्टम को यहाँ से नियंत्रित करें।</p>
+                <div class="action-btn btn-blue-glow">
+                    ग्राहक पैनल खोलें ➔
+                </div>
+            </a>
+
+        </div>
+
+        <div class="bottom-row-grid">
+            <div class="notebook-card">
+                <div class="notebook-title">📝 आज की मुख्य बातें / आवश्यक सूचना</div>
+                <textarea id="notebook-notes" class="notebook-textarea" placeholder="आज की कोई विशेष बात, छुट्टी की सूचना या किसी ग्राहक का संदेश यहाँ लिखकर याद रखने के लिए छोड़ सकते हैं..."></textarea>
+            </div>
+        </div>
+
+        <div class="portal-footer">
+            © 2026 <span id="lbl-footer-dairy-name">कृष्णा डेयरी</span> टेक इंक. | क्लाउड डेटाबेस सुरक्षित है।
+        </div>
+
+    </div>
+
+    <!-- सेटिंग्स मॉडल -->
+    <div class="config-overlay" id="configModal">
+        <div class="config-popup-box">
+            <h2>⚙️ डेयरी प्रोफ़ाइल सेटिंग्स</h2>
+            
+            <div class="form-group">
+                <label>डेयरी का नाम</label>
+                <input type="text" id="txt-dairy-name" placeholder="उदा. कृष्णा डेयरी पैलेस">
+            </div>
+
+            <div class="form-group">
+                <label>पता / स्थान</label>
+                <input type="text" id="txt-dairy-address" placeholder="उदा. मेन बाजार, सिरसा (हरियाणा)">
+            </div>
+
+            <div class="form-group">
+                <label>मोबाइल / फोन नंबर</label>
+                <input type="text" id="txt-dairy-phone" placeholder="उदा. +91 98765 43210">
+            </div>
+
+            <div class="popup-buttons">
+                <button class="popup-btn btn-cancel" onclick="closeConfigModal()">रद्द करें</button>
+                <button class="popup-btn btn-save" onclick="saveDairyProfile()">सुरक्षित करें ✅</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FIREBASE SDKs INTEGRATION -->
+    <script type="module">
+        // Firebase Libraries CDN
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // !!! यहाँ अपने Firebase Console से मिली Config डालें !!!
+// !!! सही Firebase Config !!!
+const firebaseConfig = {
+    apiKey: "AIzaSyBHMSlD_IqifsJNfsa1M6-XRO2wf5pRveE", // यहाँ अब सही 'O' अक्षर है
+    authDomain: "dairy-app-a8028.firebaseapp.com",
+    projectId: "dairy-app-a8028",
+    storageBucket: "dairy-app-a8028.firebasestorage.app",
+    messagingSenderId: "8902374197",
+    appId: "1:8902374197:web:aab9da743f5d4bf128127c"
+};
+
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUser = null;
+
+        // एरर साफ़ करने का फ़ंक्शन
+        function clearErrors() {
+            document.getElementById('email-error').style.display = 'none';
+            document.getElementById('email-error').innerText = '';
+            document.getElementById('password-error').style.display = 'none';
+            document.getElementById('password-error').innerText = '';
+        }
+
+        // ईमेल का फॉर्मेट चेक करना
+        function validateEmail(email) {
+            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return re.test(email);
+        }
+
+        // 1. SIGNUP LOGIC
+        document.getElementById('btn-signup').addEventListener('click', async () => {
+            clearErrors();
+            const email = document.getElementById('auth-email').value.trim();
+            const password = document.getElementById('auth-password').value.trim();
+
+            if (!email) {
+                showError('email-error', "कृपया ईमेल आईडी डालें!");
+                return;
+            }
+            if (!validateEmail(email)) {
+                showError('email-error', "कृपया एक सही ईमेल आईडी डालें (जैसे- name@gmail.com)!");
+                return;
+            }
+            if (!password) {
+                showError('password-error', "कृपया पासवर्ड डालें!");
+                return;
+            }
+            if (password.length < 6) {
+                showError('password-error', "सुरक्षा के लिए पासवर्ड कम से कम 6 अक्षरों का होना चाहिए!");
+                return;
+            }
+
+            try {
+                await createUserWithEmailAndPassword(auth, email, password);
+                alert("नया अकाउंट सफलतापूर्वक बन गया है! 🎉");
+            } catch (error) {
+                handleAuthError(error);
+            }
+        });
+
+        // 2. LOGIN LOGIC
+        document.getElementById('btn-login').addEventListener('click', async () => {
+            clearErrors();
+            const email = document.getElementById('auth-email').value.trim();
+            const password = document.getElementById('auth-password').value.trim();
+
+            if (!email) {
+                showError('email-error', "कृपया अपनी ईमेल आईडी डालें!");
+                return;
+            }
+            if (!validateEmail(email)) {
+                showError('email-error', "यह ईमेल आईडी सही फॉर्मेट में नहीं है!");
+                return;
+            }
+            if (!password) {
+                showError('password-error', "कृपया अपना पासवर्ड दर्ज करें!");
+                return;
+            }
+
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+            } catch (error) {
+                handleAuthError(error);
+            }
+        });
+
+        // 3. FORGOT PASSWORD LOGIC (भूल गए पासवर्ड का विकल्प)
+        document.getElementById('btn-forgot-password').addEventListener('click', async () => {
+            clearErrors();
+            const email = document.getElementById('auth-email').value.trim();
+
+            if (!email) {
+                showError('email-error', "पासवर्ड रीसेट करने के लिए पहले ऊपर अपनी ईमेल आईडी लिखें!");
+                alert("कृपया पहले 'ईमेल आईडी' बॉक्स में अपनी ईमेल आईडी लिखें, फिर 'पासवर्ड भूल गए?' पर क्लिक करें।");
+                return;
+            }
+            if (!validateEmail(email)) {
+                showError('email-error', "कृपया रीसेट लिंक भेजने के लिए एक सही ईमेल आईडी लिखें!");
+                return;
+            }
+
+            if (confirm(`क्या आप ${email} पर पासवर्ड रीसेट करने का लिंक भेजना चाहते हैं?`)) {
+                try {
+                    await sendPasswordResetEmail(auth, email);
+                    alert("पासवर्ड रीसेट लिंक आपके ईमेल पर भेज दिया गया है! कृपया अपना इनबॉक्स या स्पैम (Spam) फोल्डर चेक करें।");
+                } catch (error) {
+                    handleAuthError(error);
+                }
+            }
+        });
+
+        // 4. LOGOUT LOGIC
+        document.getElementById('btn-logout').addEventListener('click', async () => {
+            if (confirm("क्या आप लॉगआउट करना चाहते हैं?")) {
+                try {
+                    await signOut(auth);
+                    localStorage.clear(); 
+                } catch (error) {
+                    alert("लॉगआउट करने में त्रुटि: " + error.message);
+                }
+            }
+        });
+
+        // 5. AUTH STATE OBSERVER (लॉगिन स्थिति चेक करना)
+        onAuthStateChanged(auth, async (user) => {
+            const authOverlay = document.getElementById('authOverlay');
+            const portalContainer = document.getElementById('portalContainer');
+
+            if (user) {
+                currentUser = user;
+                localStorage.setItem('dairy_user_id', user.uid);
+                document.getElementById('user-badge').innerText = `यूज़र: ${user.email.split('@')[0]}`;
+                
+                authOverlay.style.display = 'none';
+                portalContainer.style.display = 'block';
+
+                await loadUserProfileAndNotes(user.uid);
+            } else {
+                currentUser = null;
+                localStorage.removeItem('dairy_user_id');
+                authOverlay.style.display = 'flex';
+                portalContainer.style.display = 'none';
+            }
+        });
+
+        // Error दिखाने का हेल्पिंग फ़ंक्शन
+        function showError(elementId, text) {
+            const element = document.getElementById(elementId);
+            element.innerText = text;
+            element.style.display = 'block';
+        }
+
+        // Firebase त्रुटियों को हिंदी में दिखाना
+        function handleAuthError(error) {
+            console.error("Firebase Auth Error: ", error.code, error.message);
+            
+            // अलग-अलग गलतियों के लिए साफ़ और स्पष्ट संदेश
+            switch(error.code) {
+                case 'auth/email-already-in-use':
+                    showError('email-error', "यह ईमेल आईडी पहले से किसी और अकाउंट में इस्तेमाल हो रही है!");
+                    break;
+                case 'auth/invalid-email':
+                    showError('email-error', "यह ईमेल आईडी गलत है! कृपया सही फॉर्मेट दर्ज करें।");
+                    break;
+                case 'auth/user-not-found':
+                    showError('email-error', "इस ईमेल आईडी से कोई अकाउंट नहीं मिला! पहले 'नया अकाउंट' बटन दबाकर रजिस्टर करें।");
+                    break;
+                case 'auth/wrong-password':
+                    showError('password-error', "पासवर्ड गलत है! कृपया दोबारा जाँचें।");
+                    break;
+                case 'auth/invalid-credential':
+                    alert("गलत ईमेल आईडी या पासवर्ड! कृपया दोबारा जाँचें।");
+                    showError('email-error', "ईमेल या पासवर्ड गलत है!");
+                    showError('password-error', "कृपया सही क्रेडेंशियल दर्ज करें!");
+                    break;
+                case 'auth/missing-password':
+                    showError('password-error', "कृपया अपना पासवर्ड लिखें!");
+                    break;
+                case 'auth/too-many-requests':
+                    alert("इस अकाउंट पर कई बार गलत पासवर्ड डाला गया है। सुरक्षा के लिए यह थोड़ी देर के लिए ब्लॉक हो गया है। कृपया थोड़ी देर बाद कोशिश करें या पासवर्ड रीसेट करें।");
+                    break;
+                default:
+                    alert("त्रुटि: " + error.message);
+            }
+        }
+
+        // CLOUD से डेयरी प्रोफ़ाइल और नोट्स लोड करना
+        async function loadUserProfileAndNotes(uid) {
+            try {
+                const docRef = doc(db, "users", uid, "profile", "details");
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    localStorage.setItem('owner_dairy_name', data.name || '');
+                    localStorage.setItem('owner_dairy_address', data.address || '');
+                    localStorage.setItem('owner_dairy_phone', data.phone || '');
+                    if(data.notes) {
+                        document.getElementById('notebook-notes').value = data.notes;
+                    }
+                } else {
+                    document.getElementById('notebook-notes').value = "";
+                }
+                loadDairyProfile();
+            } catch (error) {
+                console.error("क्लाउड डेटा लोड करने में त्रुटि:", error);
+            }
+        }
+
+        // नोट्स ऑटो-सेव logic
+        const notesArea = document.getElementById('notebook-notes');
+        let saveTimeout;
+        notesArea.addEventListener('input', () => {
+            clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(async () => {
+                if (currentUser) {
+                    try {
+                        const docRef = doc(db, "users", currentUser.uid, "profile", "details");
+                        await setDoc(docRef, {
+                            name: localStorage.getItem('owner_dairy_name') || '',
+                            address: localStorage.getItem('owner_dairy_address') || '',
+                            phone: localStorage.getItem('owner_dairy_phone') || '',
+                            notes: notesArea.value
+                        }, { merge: true });
+                        console.log("नोट्स सुरक्षित सेव हो गए!");
+                    } catch (err) {
+                        console.error("नोट्स सेव करने में त्रुटि:", err);
+                    }
+                }
+            }, 1000);
+        });
+
+        // सेटिंग्स क्लाउड पर सुरक्षित करना
+        window.saveDairyProfile = async function() {
+            const nameValue = document.getElementById('txt-dairy-name').value.trim();
+            const addressValue = document.getElementById('txt-dairy-address').value.trim();
+            const phoneValue = document.getElementById('txt-dairy-phone').value.trim();
+
+            if(!nameValue) {
+                alert("कृपया डेयरी का नाम जरूर भरें!");
+                return;
+            }
+
+            localStorage.setItem('owner_dairy_name', nameValue);
+            localStorage.setItem('owner_dairy_address', addressValue);
+            localStorage.setItem('owner_dairy_phone', phoneValue);
+
+            if (currentUser) {
+                try {
+                    const docRef = doc(db, "users", currentUser.uid, "profile", "details");
+                    await setDoc(docRef, {
+                        name: nameValue,
+                        address: addressValue,
+                        phone: phoneValue
+                    }, { merge: true });
+                } catch (err) {
+                    alert("क्लाउड पर सेव करने में परेशानी आई!");
+                }
+            }
+
+            loadDairyProfile();
+            closeConfigModal();
+            alert("आपकी डेयरी की जानकारी क्लाउड पर सुरक्षित कर दी गई है! 🎉");
+        }
+    </script>
+
+    <script>
+        // लाइव समय और दिनांक स्क्रिप्ट
+        function updateDateTime() {
+            const now = new Date();
+            let optionsTime = { hour: '2-digit', minute: '2-digit', hour12: true };
+            document.getElementById('live-time').innerText = now.toLocaleTimeString('hi-IN', optionsTime);
+            
+            let optionsDate = { day: '2-digit', month: 'long', year: 'numeric' };
+            document.getElementById('live-date').innerText = now.toLocaleDateString('hi-IN', optionsDate);
+        }
+        
+        setInterval(updateDateTime, 1000);
+        updateDateTime();
+
+        function openConfigModal() {
+            document.getElementById('txt-dairy-name').value = localStorage.getItem('owner_dairy_name') || 'कृष्णा डेयरी मैनेजमेंट सिस्टम';
+            document.getElementById('txt-dairy-address').value = localStorage.getItem('owner_dairy_address') || 'सटीक वर्गीकरण और सुरक्षित स्थानीय डेटाबेस स्टोरेज';
+            document.getElementById('txt-dairy-phone').value = localStorage.getItem('owner_dairy_phone') || '';
+            
+            document.getElementById('configModal').style.display = 'flex';
+        }
+
+        function closeConfigModal() {
+            document.getElementById('configModal').style.display = 'none';
+        }
+
+        function loadDairyProfile() {
+            const savedName = localStorage.getItem('owner_dairy_name');
+            const savedAddress = localStorage.getItem('owner_dairy_address');
+            const savedPhone = localStorage.getItem('owner_dairy_phone');
+
+            if(savedName && savedName !== "") {
+                document.getElementById('lbl-dairy-name').innerText = savedName;
+                document.getElementById('lbl-footer-dairy-name').innerText = savedName;
+            } else {
+                document.getElementById('lbl-dairy-name').innerText = "कृष्णा डेयरी मैनेजमेंट सिस्टम";
+                document.getElementById('lbl-footer-dairy-name').innerText = "कृष्णा डेयरी";
+            }
+
+            if(savedAddress && savedAddress !== "") {
+                document.getElementById('lbl-dairy-address').innerText = savedAddress;
+            } else {
+                document.getElementById('lbl-dairy-address').innerText = "सटीक वर्गीकरण और सुरक्षित स्थानीय डेटाबेस स्टोरेज";
+            }
+            
+            if(savedPhone && savedPhone !== "") {
+                document.getElementById('lbl-dairy-phone').innerText = `📞 संपर्क: ${savedPhone}`;
+            } else {
+                document.getElementById('lbl-dairy-phone').innerText = "📞 संपर्क: सेट नहीं है";
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadDairyProfile();
+        });
+    </script>
+</body>
+</html>

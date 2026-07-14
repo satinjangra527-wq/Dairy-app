@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>कृष्णा डेयरी - डायनामिक डैशबोर्ड</title>
+    <style>
+            @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            
+            body {
+                background-image: url("") !important;
+                background-color: White !important;
+            }
+        }
+        :root {
+            --bg-main: #121216;
+            --bg-card: #1c1c24;
+            --bg-input: #252532;
+            --text-main: #ffffff;
+            --text-muted: #a0a0b0;
+            --accent-green: #10b981;
+            --accent-blue: #2563eb;
+            --accent-red: #ef4444;
+            --border-color: #2d2d3d;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        html, body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg-main);
+            position: relative;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            flex-direction: column;
+            padding: 20px;
+        }
+        
+        .screen.active {
+            display: flex;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            flex-grow: 1;
+        }
+
+        .back-btn {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .back-btn:hover {
+            background-color: var(--border-color);
+        }
+
+        .action-box {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-shrink: 0;
+        }
+
+        .add-customer-box {
+            display: flex;
+            gap: 12px;
+        }
+
+        input[type="text"], input[type="number"], input[type="month"], input[type="date"] {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 12px 16px;
+            border-radius: 8px;
+            outline: none;
+            font-size: 15px;
+            width: 100%;
+        }
+
+        input:focus {
+            border-color: var(--accent-blue);
+        }
+
+        .btn {
+            background-color: var(--accent-blue);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            white-space: nowrap;
+            font-size: 15px;
+            transition: background 0.2s;
+        }
+
+        .btn:hover { opacity: 0.9; }
+        .btn-green { background-color: var(--accent-green); }
+        .btn-red { background-color: var(--accent-red); }
+
+        .customer-list-scroll, .history-list-scroll {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .customer-item, .month-box-item {
+            background-color: var(--bg-card);
+            padding: 18px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .customer-item:hover, .month-box-item:hover {
+            border-color: var(--accent-blue);
+            background-color: #22222d;
+        }
+
+        .customer-info {
+            flex-grow: 1;
+            font-weight: 500;
+            font-size: 16px;
+        }
+
+        .summary-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-shrink: 0;
+        }
+
+        .summary-card {
+            background-color: var(--bg-card);
+            padding: 14px 10px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .summary-card .title {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .summary-card .value {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .value-green { color: var(--accent-green); }
+
+        .rate-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            align-items: flex-end;
+            flex-shrink: 0;
+        }
+
+        .table-scroll-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background-color: var(--bg-card);
+            margin-bottom: 15px;
+        }
+
+        .record-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .record-table th, .record-table td {
+            padding: 14px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .record-table th {
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 500;
+            background-color: #20202c;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+
+        .qty-input {
+            width: 85px;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 15px;
+        }
+
+        .footer-bar {
+            margin-top: auto;
+            padding-top: 10px;
+            flex-shrink: 0;
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn-full {
+            width: 100%;
+            padding: 14px;
+            font-size: 16px;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .modal-box {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 24px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 24px;
+        }
+
+        /* स्क्रीन पर प्रिंट एलिमेंट छिपाने के लिए */
+        .print-only-header {
+            display: none;
+        }
+
+        /* ================= PREMIUM PRINT MEDIA LOOK ================= */
+        @media print {
+            body, html, .app-container {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                overflow: visible !important;
+                height: auto !important;
+            }
+            .screen {
+                display: none !important;
+            }
+            .screen.active {
+                display: block !important;
+                padding: 0 !important;
+            }
+            
+            /* यूआई यूटिलिटी हाइडिंग */
+            .back-btn, .btn, .footer-bar, .filter-row, .action-box, .qty-input, .header {
+                display: none !important;
+            }
+
+            /* प्रिंट रिप्लेसमेंट टेक्स्ट */
+            td input { display: none !important; }
+            .print-qty-text { display: inline !important; }
+
+            /* इमेज जैसा डिज़ाइनर ब्लू हेडर बॉक्स */
+            .print-only-header {
+                display: block !important;
+                background-color: #2563eb !important;
+                color: #ffffff !important;
+                text-align: center;
+                padding: 18px;
+                border-radius: 8px;
+                margin-bottom: 20px;
+            }
+            .print-only-header h2 {
+                font-size: 24px !important;
+                font-weight: bold !important;
+                margin-bottom: 4px;
+            }
+            .print-only-header p {
+                font-size: 12px !important;
+                opacity: 0.9;
+            }
+
+            /* 3-कॉलम मेटा डेटा ग्रिड */
+            .print-meta-grid {
+                display: grid !important;
+                grid-template-columns: repeat(3, 1fr) !important;
+                border: 1px solid #e5e7eb !important;
+                padding: 12px;
+                border-radius: 6px;
+                margin-bottom: 20px;
+                font-size: 13px !important;
+                background-color: #f9fafb !important;
+            }
+            .print-meta-grid div {
+                text-align: center;
+            }
+
+            /* समरी कार्ड्स प्रिंट */
+            .summary-row {
+                grid-template-columns: repeat(3, 1fr) !important;
+                margin-bottom: 25px;
+                gap: 15px !important;
+            }
+            .summary-card {
+                background-color: #f3f4f6 !important;
+                border: 1px solid #d1d5db !important;
+                border-radius: 8px !important;
+                padding: 10px !important;
+            }
+            .summary-card .title { color: #4b5563 !important; font-size: 12px !important; }
+            .summary-card .value { color: #000000 !important; font-size: 20px !important; }
+            .value-green { color: #10b981 !important; }
+
+            /* प्रीमियम पीडीएफ तालिका स्ट्रक्चर */
+            .table-scroll-container {
+                border: 1px solid #d1d5db !important;
+                border-radius: 6px !important;
+                background: none !important;
+                overflow: visible !important;
+            }
+            .record-table {
+                width: 100% !important;
+            }
+            .record-table th {
+                background-color: #2563eb !important;
+                color: #ffffff !important;
+                font-size: 13px !important;
+                padding: 12px 10px !important;
+                border-bottom: 2px solid #1e40af !important;
+            }
+            .record-table td {
+                border-bottom: 1px solid #e5e7eb !important;
+                color: #000000 !important;
+                padding: 11px 10px !important;
+                font-size: 13px !important;
+            }
+            .record-table tr:nth-child(even) {
+                background-color: #f4f7fe !important;
+            }
+        }
+
+        .print-qty-text {
+            display: none;
+        }
+        .print-meta-grid {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <div id="screen-home" class="screen active">
+            <div class="header">
+                <h1 id="home-main-title">🥛 दुग्ध ट्रैकर - मुख्य पृष्ठ</h1>
+            </div>
+
+            <div class="action-box">
+                <div class="add-customer-box">
+                    <input type="text" id="new-customer-name" placeholder="नया ग्राहक का नाम लिखें...">
+                    <button class="btn" onclick="addCustomer()">ग्राहक जोड़ें</button>
+                </div>
+                <input type="text" id="search-customer" placeholder="🔍 ग्राहक खोजें..." oninput="filterCustomers(this.value)">
+            </div>
+            <div class="customer-list-scroll" id="customers-container"></div>
+        </div>
+
+        <div id="screen-detail" class="screen">
+            
+            <div class="print-only-header">
+                <h2 id="print-main-title">कृष्णा डेयरी मिल्क इनवॉइस</h2>
+                <p>महीने का पूरा दुग्ध रिकॉर्ड (मल्टी-डिस्ट्रिक्ट ग्रिड आधारित रिपोर्ट)</p>
+            </div>
+
+            <div class="print-meta-grid">
+                <div><strong>ग्राहक का नाम:</strong> <span id="meta-cust-name">-</span></div>
+                <div><strong>संबंधित जिला:</strong> Sirsa / Hanumangarh</div>
+                <div><strong>रिकॉर्ड चक्र अवधि:</strong> 30 दिन चक्र</div>
+            </div>
+
+            <div class="header">
+                <button class="back-btn" onclick="showScreen('screen-home')">← बैक</button>
+                <h1 id="detail-title">Ajay का दूध रिकॉर्ड</h1>
+            </div>
+
+            <div class="filter-row">
+                <div style="flex-grow: 1;">
+                    <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:4px;">हिसाब शुरू होने की तारीख</label>
+                    <input type="date" id="cycle-start-date" onchange="onStartDateChanged(this.value)">
+                </div>
+                <button class="btn btn-green" onclick="openHistoryScreen()">📜 पुराना इतिहास देखें</button>
+            </div>
+
+            <div class="summary-row">
+                <div class="summary-card">
+                    <div class="title">कुल दूध (कि.)</div>
+                    <div class="value" id="sum-milk">0.0</div>
+                </div>
+                <div class="summary-card">
+                    <div class="title">रेट</div>
+                    <div class="value rate-wrapper" onclick="promptChangeRate(false)">
+                        <span id="label-rate">₹70</span>/कि ✏️
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <div class="title">कुल रकम</div>
+                    <div class="value value-green" id="sum-amount">₹0.00</div>
+                </div>
+            </div>
+
+            <div class="table-scroll-container">
+                <table class="record-table">
+                    <thead>
+                        <tr>
+                            <th>तारीख</th>
+                            <th>दिन</th>
+                            <th>मात्रा (कि.)</th>
+                            <th>रकम (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="days-table-body"></tbody>
+                </table>
+            </div>
+
+            <div class="footer-bar">
+                <button class="btn btn-green" style="flex: 1;" onclick="triggerPrint('current')">🖨️ रसीद प्रिंट करें</button>
+                <button class="btn btn-full" style="flex: 2;" onclick="saveCurrentMonthData()">💾 पूरा डेटा सुरक्षित (Save) करें</button>
+            </div>
+        </div>
+
+        <div id="screen-history" class="screen">
+            <div class="header">
+                <button class="back-btn" onclick="showScreen('screen-detail')">← बैक</button>
+                <h1 id="history-title">📜 पुराने महीनों का इतिहास</h1>
+            </div>
+            <div class="history-list-scroll" id="history-container"></div>
+        </div>
+
+        <div id="screen-history-edit" class="screen">
+            
+            <div class="print-only-header">
+                <h2 id="print-hist-title">कृष्णा डेयरी मिल्क इनवॉइस (इतिहास आर्काइव)</h2>
+                <p>महीने का पूरा दुग्ध रिकॉर्ड (मल्टी-डिस्ट्रिक्ट ग्रिड आधारित रिपोर्ट)</p>
+            </div>
+
+            <div class="print-meta-grid" id="hist-meta-grid-box">
+                <div><strong>ग्राहक का नाम:</strong> <span id="meta-hist-cust-name">-</span></div>
+                <div><strong>संबंधित जिला:</strong> Sirsa / Hanumangarh</div>
+                <div><strong>रिकॉर्ड चक्र अवधि:</strong> <span id="meta-hist-period">-</span></div>
+            </div>
+
+            <div class="header">
+                <button class="back-btn" onclick="showScreen('screen-history')">← बैक</button>
+                <h1 id="history-edit-title">इतिहास संशोधन</h1>
+            </div>
+
+            <div class="summary-row">
+                <div class="summary-card">
+                    <div class="title">कुल दूध (कि.)</div>
+                    <div class="value" id="hist-sum-milk">0.0</div>
+                </div>
+                <div class="summary-card">
+                    <div class="title">रेट</div>
+                    <div class="value rate-wrapper" onclick="promptChangeRate(true)">
+                        <span id="hist-label-rate">₹70</span>/कि ✏️
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <div class="title">कुल रकम</div>
+                    <div class="value value-green" id="hist-sum-amount">₹0.00</div>
+                </div>
+            </div>
+
+            <div class="table-scroll-container">
+                <table class="record-table">
+                    <thead>
+                        <tr>
+                            <th>तारीख</th>
+                            <th>दिन</th>
+                            <th>मात्रा (कि.)</th>
+                            <th>रकम (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="hist-days-table-body"></tbody>
+                </table>
+            </div>
+
+            <div class="footer-bar">
+                <button class="btn" style="background-color: #8b5cf6;" onclick="triggerPrint('history')">🖨️ इतिहास रसीद प्रिंट</button>
+                <button class="btn btn-full btn-green" style="flex-grow: 1;" onclick="saveArchivedMonthEditedData()">💾 संशोधित रिकॉर्ड सेव करें</button>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="modal-overlay" id="month-modal">
+        <div class="modal-box">
+            <h2 style="margin-bottom:10px;">30 दिन पूरे हो गए!</h2>
+            <p style="font-size: 14px; color: var(--text-muted); line-height: 1.5;">इस ग्राहक के 30 दिनों का चक्र पूरा भर चुका है। क्या आप इसे इतिहास में सेव करके अगला नया महीना चक्र जोड़ना चाहते हैं?</p>
+            <div class="modal-buttons">
+                <button class="btn btn-red" onclick="closeModal()">कैंसल</button>
+                <button class="btn btn-green" onclick="confirmNextMonthCycle()">हाँ, अगला महीना जोड़ें</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK Libraries (CDN के ज़रिए - बैकग्राउंड सिंक के लिए) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // Firebase कॉन्फ़िगरेशन
+        const firebaseConfig = {
+            apiKey: "AIzaSyBMh5ID_1glFoJWfsa3M6-XRPpS206fNFE",
+            authDomain: "dairy-app-a8028.firebaseapp.com",
+            projectId: "dairy-app-a8028",
+            storageBucket: "dairy-app-a8028.firebasestorage.app",
+            messagingSenderId: "8902374197",
+            appId: "1:8902374197:web:eab9de743f5d4bf128127c"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // डेटाबेस क्लाउड पर सेव करने का फंक्शन
+        async function saveMilkDataToCloud(userId, dataToSave) {
+            if (!userId) return;
+            try {
+                // यूज़रनेम से स्पेशल कैरेक्टर्स हटाकर क्लीन आईडी बनाएं
+                const cleanId = userId.replace(/[^a-zA-Z0-9_]/g, "_");
+                const userDocRef = doc(db, "users", cleanId);
+                await setDoc(userDocRef, {
+                    milkData: dataToSave,
+                    lastUpdated: new Date().toISOString()
+                });
+                console.log("बैकग्राउंड क्लाउड सिंक पूरा हुआ!");
+            } catch (error) {
+                console.error("क्लाउड सिंकिंग में एरर आया: ", error);
+            }
+        }
+
+        // डेटा क्लाउड से पुनः लोड करने का फंक्शन
+        async function loadMilkDataFromCloud(userId) {
+            if (!userId) return null;
+            try {
+                const cleanId = userId.replace(/[^a-zA-Z0-9_]/g, "_");
+                const userDocRef = doc(db, "users", cleanId);
+                const docSnap = await getDoc(userDocRef);
+                if (docSnap.exists()) {
+                    return docSnap.data().milkData;
+                }
+            } catch (error) {
+                console.error("क्लाउड से डेटा लोड नहीं हो सका: ", error);
+            }
+            return null;
+        }
+
+        // फंक्शंस को विंडो ऑब्जेक्ट में डालें ताकि नीचे वाली सामान्य स्क्रिप्ट इन्हें इस्तेमाल कर सके
+        window.saveMilkDataToCloud = saveMilkDataToCloud;
+        window.loadMilkDataFromCloud = loadMilkDataFromCloud;
+    </script>
+
+    <script>
+        let appData = JSON.parse(localStorage.getItem('milk_tracker_v3_data')) || { customers: {} };
+        let currentCustomerId = null;
+        let selectedHistoryIndex = null;
+        const daysOfWeek = ["रविवार", "सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"];
+
+        // जादुई सिंक फंक्शन: होम पेज के सेव किए गए डेयरी नाम को यहाँ सिंक करना
+        function syncDairyNameFromHomePortal() {
+            const savedDairyName = localStorage.getItem('owner_dairy_name');
+            if (savedDairyName && savedDairyName.trim() !== "") {
+                document.getElementById('print-main-title').innerText = savedDairyName + " | मिल्क इनवॉइस";
+                document.getElementById('print-hist-title').innerText = savedDairyName + " | इतिहास आर्काइव";
+                document.getElementById('home-main-title').innerText = "🥛 " + savedDairyName + " - मुख्य पृष्ठ";
+            }
+        }
+
+        // लोकल स्टोरेज में सेव करने के साथ-साथ बैकग्राउंड में क्लाउड पर भी ऑटोमैटिक सिंक करें
+        function saveToLocalStorage() {
+            localStorage.setItem('milk_tracker_v3_data', JSON.stringify(appData));
+            
+            // आपके लॉगिन वाले डेयरी नाम (owner_dairy_name) को यूनीक की मानकर क्लाउड सिंक करेगा
+            const currentOwner = localStorage.getItem('owner_dairy_name');
+            if (currentOwner && currentOwner.trim() !== "" && typeof window.saveMilkDataToCloud === "function") {
+                window.saveMilkDataToCloud(currentOwner, appData);
+            }
+        }
+
+        // बैकग्राउंड क्लाउड से नवीनतम डेटा लोड करना (अगर पोर्टल लॉगिन है)
+        async function autoLoadFromCloud() {
+            const currentOwner = localStorage.getItem('owner_dairy_name');
+            if (currentOwner && currentOwner.trim() !== "" && typeof window.loadMilkDataFromCloud === "function") {
+                console.log("बैकग्राउंड सिंक हो रहा है...");
+                const cloudFetchedData = await window.loadMilkDataFromCloud(currentOwner);
+                if (cloudFetchedData) {
+                    appData = cloudFetchedData;
+                    localStorage.setItem('milk_tracker_v3_data', JSON.stringify(appData));
+                    renderCustomerList();
+                    console.log("क्लाउड से नवीनतम डेटा लोड हो गया!");
+                }
+            }
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            if(screenId === 'screen-home') {
+                document.getElementById('search-customer').value = '';
+                renderCustomerList();
+            }
+        }
+
+        function renderCustomerList(filterText = '') {
+            const container = document.getElementById('customers-container');
+            container.innerHTML = '';
+            const keys = Object.keys(appData.customers);
+            
+            let filteredKeys = keys.filter(id => 
+                appData.customers[id].name.toLowerCase().includes(filterText.toLowerCase())
+            );
+
+            if(filteredKeys.length === 0) {
+                container.innerHTML = `<p style="color:var(--text-muted); text-align:center; padding:40px;">कोई ग्राहक नहीं मिला।</p>`;
+                return;
+            }
+            
+            filteredKeys.forEach(id => {
+                const customer = appData.customers[id];
+                const item = document.createElement('div');
+                item.className = 'customer-item';
+                item.innerHTML = `
+                    <div class="customer-info" onclick="openCustomerDetail('${id}')">👤 ${customer.name}</div>
+                    <button class="btn btn-red" style="padding: 6px 12px; font-size:13px;" onclick="deleteCustomer('${id}', event)">हटाएं</button>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function filterCustomers(value) {
+            renderCustomerList(value.trim());
+        }
+
+        function addCustomer() {
+            const nameInput = document.getElementById('new-customer-name');
+            const name = nameInput.value.trim();
+            if(!name) return;
+
+            const id = 'cust_' + Date.now();
+            const todayStr = new Date().toISOString().split('T')[0];
+            
+            appData.customers[id] = {
+                name: name,
+                rate: 70,
+                startDate: todayStr,
+                records: {}, 
+                history: []
+            };
+            saveToLocalStorage();
+            nameInput.value = '';
+            renderCustomerList();
+        }
+
+        function deleteCustomer(id, e) {
+            e.stopPropagation();
+            if(confirm("क्या आप वाकई इस ग्राहक का पूरा अकाउंट और इतिहास डिलीट करना चाहते हैं?")) {
+                delete appData.customers[id];
+                saveToLocalStorage();
+                renderCustomerList();
+            }
+        }
+
+        function openCustomerDetail(id) {
+            currentCustomerId = id;
+            const customer = appData.customers[id];
+            document.getElementById('detail-title').innerText = `🥛 ${customer.name} का रिकॉर्ड`;
+            document.getElementById('meta-cust-name').innerText = customer.name;
+            document.getElementById('cycle-start-date').value = customer.startDate;
+            showScreen('screen-detail');
+            renderMonthTable();
+        }
+
+        function onStartDateChanged(newDate) {
+            if(!newDate) return;
+            if(confirm("तारीख बदलने से पुराने चक्र की तारीखें बदल सकती हैं। क्या आप बदलना चाहते हैं?")) {
+                appData.customers[currentCustomerId].startDate = newDate;
+                saveToLocalStorage();
+                renderMonthTable();
+            }
+        }
+
+        function promptChangeRate(isHistoryMode) {
+            const customer = appData.customers[currentCustomerId];
+            let currentRate = isHistoryMode ? customer.history[selectedHistoryIndex].rate : customer.rate;
+            const newRate = prompt("नया दूध का रेट (₹ प्रति किलो) दर्ज करें:", currentRate);
+            if (newRate !== null && !isNaN(newRate) && newRate > 0) {
+                if(isHistoryMode) {
+                    customer.history[selectedHistoryIndex].rate = parseFloat(newRate);
+                    calculateHistoryGrandTotals();
+                    renderHistoryEditTable();
+                } else {
+                    customer.rate = parseFloat(newRate);
+                    calculateGrandTotals();
+                    renderMonthTable();
+                }
+                saveToLocalStorage();
+            }
+        }
+
+        function get30DaysArray(startDateStr) {
+            let dates = [];
+            let start = new Date(startDateStr);
+            for(let i=0; i<30; i++) {
+                let next = new Date(start);
+                next.setDate(start.getDate() + i);
+                dates.push(next.toISOString().split('T')[0]);
+            }
+            return dates;
+        }
+
+        function getFormattedDateLabel(dateStr) {
+            let d = new Date(dateStr);
+            return `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+        }
+
+        function renderMonthTable() {
+            const customer = appData.customers[currentCustomerId];
+            const rate = customer.rate || 70;
+            document.getElementById('label-rate').innerText = `₹${rate}`;
+
+            const daysArray = get30DaysArray(customer.startDate);
+            const tbody = document.getElementById('days-table-body');
+            tbody.innerHTML = '';
+
+            daysArray.forEach((dateStr, index) => {
+                const dayNum = index + 1;
+                const val = customer.records[dateStr] !== undefined ? customer.records[dateStr] : "";
+                const dateObj = new Date(dateStr);
+                const dayName = daysOfWeek[dateObj.getDay()];
+                const dateLabel = getFormattedDateLabel(dateStr);
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${dateLabel}</strong> <small style="display:block;color:var(--text-muted)">दिन ${dayNum}</small></td>
+                    <td style="color: var(--text-muted); font-size:13px; vertical-align:middle;">${dayName}</td>
+                    <td>
+                        <span class="print-qty-text">${val ? val + ' कि.' : '-'}</span>
+                        <input type="number" step="0.01" class="qty-input" value="${val}" 
+                               placeholder="0.0" oninput="updateRowTotal('${dateStr}', this.value)">
+                    </td>
+                    <td style="vertical-align:middle;" id="amount-day-${dateStr}">₹${val ? (parseFloat(val) * rate).toFixed(2) : '0.00'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            calculateGrandTotals();
+        }
+
+        function updateRowTotal(dateStr, value) {
+            const customer = appData.customers[currentCustomerId];
+            const rate = customer.rate || 70;
+            
+            const tr = document.getElementById(`amount-day-${dateStr}`).parentElement;
+            const printSpan = tr.querySelector('.print-qty-text');
+            
+            if(value === "" || isNaN(value)) {
+                delete customer.records[dateStr];
+                document.getElementById(`amount-day-${dateStr}`).innerText = "₹0.00";
+                printSpan.innerText = "-";
+            } else {
+                customer.records[dateStr] = parseFloat(value);
+                document.getElementById(`amount-day-${dateStr}`).innerText = `₹${(parseFloat(value) * rate).toFixed(2)}`;
+                printSpan.innerText = value + " कि.";
+            }
+            calculateGrandTotals();
+            checkIf30DaysFilled();
+        }
+
+        function calculateGrandTotals() {
+            const customer = appData.customers[currentCustomerId];
+            const rate = customer.rate || 70;
+            const daysArray = get30DaysArray(customer.startDate);
+            
+            let totalMilk = 0;
+            daysArray.forEach(dateStr => {
+                let v = customer.records[dateStr];
+                if(v && !isNaN(v)) totalMilk += v;
+            });
+
+            document.getElementById('sum-milk').innerText = totalMilk.toFixed(1);
+            document.getElementById('sum-amount').innerText = `₹${(totalMilk * rate).toFixed(2)}`;
+        }
+
+        function checkIf30DaysFilled() {
+            const customer = appData.customers[currentCustomerId];
+            const daysArray = get30DaysArray(customer.startDate);
+            
+            let filledCount = 0;
+            daysArray.forEach(dateStr => {
+                if (customer.records[dateStr] !== undefined && customer.records[dateStr] !== "") filledCount++;
+            });
+
+            if (filledCount === 30) {
+                document.getElementById('month-modal').style.display = 'flex';
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('month-modal').style.display = 'none';
+        }
+
+        function confirmNextMonthCycle() {
+            closeModal();
+            const customer = appData.customers[currentCustomerId];
+            const daysArray = get30DaysArray(customer.startDate);
+            
+            let totalMilk = 0;
+            let detailedSnap = {};
+            daysArray.forEach(dStr => {
+                detailedSnap[dStr] = customer.records[dStr] || 0;
+                totalMilk += (customer.records[dStr] || 0);
+            });
+
+            let labelStart = getFormattedDateLabel(daysArray[0]);
+            let labelEnd = getFormattedDateLabel(daysArray[29]);
+            let periodName = `${labelStart} से ${labelEnd}`;
+
+            customer.history.push({
+                period: periodName,
+                startDateBackup: customer.startDate,
+                rate: customer.rate,
+                totalMilk: totalMilk,
+                records: detailedSnap
+            });
+
+            let lastDay = new Date(daysArray[29]);
+            lastDay.setDate(lastDay.getDate() + 1);
+            let nextCycleStartStr = lastDay.toISOString().split('T')[0];
+
+            customer.records = {};
+            customer.startDate = nextCycleStartStr;
+            
+            saveToLocalStorage();
+            openCustomerDetail(currentCustomerId);
+            alert("पुराना चक्र सफलतापूर्वक इतिहास में ट्रांसफर कर दिया गया है!");
+        }
+
+        function saveCurrentMonthData() {
+            saveToLocalStorage();
+            alert("वर्तमान 30 दिनों का डेटा सुरक्षित (Save) कर दिया गया है!");
+        }
+
+        function openHistoryScreen() {
+            showScreen('screen-history');
+            renderHistoryBoxes();
+        }
+
+        function renderHistoryBoxes() {
+            const customer = appData.customers[currentCustomerId];
+            const container = document.getElementById('history-container');
+            container.innerHTML = '';
+
+            if(!customer.history || customer.history.length === 0) {
+                container.innerHTML = `<p style="color:var(--text-muted); text-align:center; padding:40px;">कोई पुराना इतिहास रिकॉर्ड उपलब्ध नहीं है।</p>`;
+                return;
+            }
+
+            customer.history.forEach((hist, index) => {
+                const box = document.createElement('div');
+                box.className = 'month-box-item';
+                // इस बॉक्स पर क्लिक करने से एडिट स्क्रीन खुलेगी, लेकिन बटन पर क्लिक करने से डिलीट होगा
+                box.onclick = () => openHistoryDetailedEdit(index);
+                box.innerHTML = `
+                    <div class="customer-info">
+                        <strong style="color: var(--accent-green); font-size:16px;">📅 चक्र: ${hist.period}</strong>
+                        <div style="font-size:13px; color:var(--text-muted); margin-top:5px;">
+                            कुल दूध: ${hist.totalMilk.toFixed(1)} कि. | रेट: ₹${hist.rate} | कुल: ₹${(hist.totalMilk * hist.rate).toFixed(2)}
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <span style="color: var(--accent-blue); font-size: 13px;">संशोधन ✏️</span>
+                        <button class="btn btn-red" style="padding: 6px 10px; font-size:12px;" onclick="deleteHistoryMonth(${index}, event)">हटाएं 🗑️</button>
+                    </div>
+                `;
+                container.appendChild(box);
+            });
+        }
+
+        // इतिहास से किसी विशेष महीने के चक्र को पूरी तरह हटाने का नया फंक्शन
+        function deleteHistoryMonth(index, event) {
+            event.stopPropagation(); // क्लिक इवेंट को बॉक्स पर जाने से रोकें (ताकि एडिट स्क्रीन न खुले)
+            const customer = appData.customers[currentCustomerId];
+            const hist = customer.history[index];
+            
+            if(confirm(`क्या आप वाकई इतिहास से इस चक्र (${hist.period}) का रिकॉर्ड काटना/हटाना चाहते हैं?`)) {
+                customer.history.splice(index, 1);
+                saveToLocalStorage();
+                renderHistoryBoxes();
+                alert("इतिहास रिकॉर्ड हटा दिया गया है!");
+            }
+        }
+
+        function openHistoryDetailedEdit(index) {
+            selectedHistoryIndex = index;
+            const customer = appData.customers[currentCustomerId];
+            const hist = customer.history[index];
+            
+            document.getElementById('history-edit-title').innerText = `संशोधन: ${hist.period}`;
+            document.getElementById('meta-hist-cust-name').innerText = customer.name;
+            document.getElementById('meta-hist-period').innerText = hist.period;
+            
+            showScreen('screen-history-edit');
+            renderHistoryEditTable();
+        }
+
+        function renderHistoryEditTable() {
+            const customer = appData.customers[currentCustomerId];
+            const hist = customer.history[selectedHistoryIndex];
+            const rate = hist.rate || 70;
+            
+            document.getElementById('hist-label-rate').innerText = `₹${rate}`;
+
+            const daysArray = get30DaysArray(hist.startDateBackup);
+            const tbody = document.getElementById('hist-days-table-body');
+            tbody.innerHTML = '';
+
+            daysArray.forEach((dateStr, index) => {
+                const dayNum = index + 1;
+                const val = hist.records[dateStr] !== undefined ? hist.records[dateStr] : "";
+                const dateObj = new Date(dateStr);
+                const dayName = daysOfWeek[dateObj.getDay()];
+                const dateLabel = getFormattedDateLabel(dateStr);
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${dateLabel}</strong> <small style="display:block;color:var(--text-muted)">दिन ${dayNum}</small></td>
+                    <td style="color: var(--text-muted); font-size:13px; vertical-align:middle;">${dayName}</td>
+                    <td>
+                        <span class="print-qty-text">${val ? val + ' कि.' : '-'}</span>
+                        <input type="number" step="0.01" class="qty-input" value="${val}" 
+                               placeholder="0.0" oninput="updateHistoryRowTotal('${dateStr}', this.value)">
+                    </td>
+                    <td style="vertical-align:middle;" id="hist-amount-day-${dateStr}">₹${val ? (parseFloat(val) * rate).toFixed(2) : '0.00'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            calculateHistoryGrandTotals();
+        }
+
+        function updateHistoryRowTotal(dateStr, value) {
+            const hist = appData.customers[currentCustomerId].history[selectedHistoryIndex];
+            const rate = hist.rate || 70;
+            
+            const tr = document.getElementById(`hist-amount-day-${dateStr}`).parentElement;
+            const printSpan = tr.querySelector('.print-qty-text');
+
+            if(value === "" || isNaN(value)) {
+                hist.records[dateStr] = 0;
+                document.getElementById(`hist-amount-day-${dateStr}`).innerText = "₹0.00";
+                printSpan.innerText = "-";
+            } else {
+                hist.records[dateStr] = parseFloat(value);
+                document.getElementById(`hist-amount-day-${dateStr}`).innerText = `₹${(parseFloat(value) * rate).toFixed(2)}`;
+                printSpan.innerText = value + " कि.";
+            }
+            calculateHistoryGrandTotals();
+        }
+
+        function calculateHistoryGrandTotals() {
+            const hist = appData.customers[currentCustomerId].history[selectedHistoryIndex];
+            const rate = hist.rate || 70;
+            const daysArray = get30DaysArray(hist.startDateBackup);
+            
+            let totalMilk = 0;
+            daysArray.forEach(dateStr => {
+                let v = hist.records[dateStr];
+                if(v && !isNaN(v)) totalMilk += v;
+            });
+
+            hist.totalMilk = totalMilk;
+            document.getElementById('hist-sum-milk').innerText = totalMilk.toFixed(1);
+            document.getElementById('hist-sum-amount').innerText = `₹${(totalMilk * rate).toFixed(2)}`;
+        }
+
+        function saveArchivedMonthEditedData() {
+            saveToLocalStorage();
+            alert("इतिहास का संशोधित डेटा सुरक्षित (Save) कर दिया गया है!");
+        }
+
+        function triggerPrint(mode) {
+            syncDairyNameFromHomePortal();
+            window.print();
+        }
+
+        // विंडो लोड होते ही सब शुरू करें
+        window.onload = function() {
+            syncDairyNameFromHomePortal();
+            
+            // लोड होने पर बैकग्राउंड में अपने आप क्लाउड डेटा को सिंक कर देगा
+            setTimeout(() => {
+                autoLoadFromCloud();
+            }, 1000);
+        }
+
+        renderCustomerList();
+    </script>
+</body>
+</html>

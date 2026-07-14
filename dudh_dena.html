@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>मिल्क ट्रैकर - दूध देने वालों का रिकॉर्ड</title>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    
+    <!-- 🟢 फ़ायरबेस कोर और फ़ायरस्टोर लाइब्रेरीज़ लोड की गईं -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --bg-main: #0b0f19;
+            --bg-card: #151d30;
+            --bg-input: #1e2942;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --accent-green: #10b981;
+            --accent-blue: #3b82f6;
+            --accent-red: #ef4444;
+            --accent-orange: #f59e0b;
+            --border-color: #233253;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        html, body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg-main);
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            flex-direction: column;
+            padding: 16px;
+        }
+        
+        .screen.active {
+            display: flex;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 16px;
+            flex-shrink: 0;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            flex-grow: 1;
+        }
+
+        .back-btn {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .add-customer-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+            flex-shrink: 0;
+        }
+
+        .search-box-container {
+            margin-bottom: 16px;
+            flex-shrink: 0;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--accent-blue);
+            background-color: var(--bg-card);
+            color: var(--text-main);
+            font-size: 14px;
+            outline: none;
+        }
+
+        input, select, textarea {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 12px;
+            border-radius: 8px;
+            outline: none;
+            font-size: 14px;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--accent-blue);
+        }
+
+        .btn {
+            background-color: var(--accent-blue);
+            color: white;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .btn-green { background-color: var(--accent-green); }
+        .btn-red { background-color: var(--accent-red); }
+        .btn-orange { background-color: var(--accent-orange); }
+
+        .list-scroll, .customer-list-scroll, .history-list-scroll {
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+
+        .customer-item, .district-manage-item, .month-box-item {
+            background-color: var(--bg-card);
+            padding: 14px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .district-manage-item, .month-box-item {
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 600px) {
+            .summary-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        .summary-card {
+            background-color: var(--bg-card);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .summary-card .title { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+        .summary-card .value { font-size: 14px; font-weight: bold; }
+
+        .table-scroll-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: var(--bg-card);
+            margin-bottom: 12px;
+        }
+
+        .record-table { width: 100%; border-collapse: collapse; }
+        .record-table th, .record-table td { padding: 10px 6px; text-align: center; border-bottom: 1px solid var(--border-color); font-size: 12px; }
+        .record-table th { color: var(--text-muted); background-color: #0f1626; position: sticky; top: 0; z-index: 2; }
+
+        .qty-input, .fat-input, .snf-input {
+            width: 55px; background-color: var(--bg-input); border: 1px solid var(--border-color);
+            color: var(--text-main); padding: 6px; border-radius: 4px; text-align: center; font-size: 13px;
+        }
+
+        .status-rejected { color: var(--accent-red); font-weight: bold; font-size: 11px; }
+        .footer-bar { margin-top: auto; display: flex; gap: 8px; flex-shrink: 0; }
+
+        /* 🟢 क्लाउड सिंकिंग स्टेटस बार */
+        .sync-status-bar {
+            background-color: #0f172a;
+            color: var(--text-muted);
+            padding: 4px 12px;
+            font-size: 11px;
+            text-align: right;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 100; padding: 20px;
+        }
+
+        .modal-box { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 24px; border-radius: 12px; width: 100%; max-width: 420px; text-align: center; }
+        .modal-buttons { display: flex; justify-content: center; gap: 15px; margin-top: 24px; }
+
+        .config-section {
+            background: #101726; padding: 12px; border-radius: 8px; margin-bottom: 12px; border: 1px solid var(--border-color);
+        }
+        .config-row { display: flex; gap: 8px; margin-bottom: 8px; }
+        .config-row div { flex: 1; }
+        .config-row label { font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 4px; }
+        .config-row input { width: 100%; padding: 8px; font-size: 12px; }
+
+        #scanner-loading { display: none; background: #2563eb; color: white; padding: 10px; border-radius: 8px; margin-top: 8px; font-size: 13px; text-align: center; font-weight: bold; }
+        #print-invoice-area { display: none; }
+
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            body, html { 
+                background-color: #ffffff !important; 
+                color: #1e293b !important; 
+                overflow: visible !important; 
+                height: auto !important;
+                font-size: 14px;
+            }
+            .app-container, .modal-overlay, .sync-status-bar { display: none !important; }
+            #print-invoice-area { 
+                display: block !important; 
+                padding: 30px;
+                max-width: 800px;
+                margin: 0 auto;
+            }
+            .print-header { 
+                text-align: center; 
+                background: linear-gradient(135deg, #1e3a8a, #3b82f6) !important; 
+                color: #ffffff !important; 
+                padding: 24px; 
+                border-radius: 12px; 
+                margin-bottom: 25px;
+            }
+            .print-header h2 { font-size: 26px; margin-bottom: 6px; letter-spacing: 1px; }
+            .print-header p { font-size: 13px; opacity: 0.9; }
+            .print-meta { 
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 15px;
+                background: #f8fafc !important; 
+                border: 1px solid #e2e8f0 !important; 
+                padding: 16px; 
+                border-radius: 10px; 
+                margin-bottom: 25px; 
+            }
+            .print-meta div { font-size: 13px; color: #475569; }
+            .print-meta strong { color: #0f172a; display: block; margin-bottom: 4px; }
+            .print-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+            .print-table th { 
+                background-color: #1e293b !important;
+                color: #ffffff !important;
+                font-weight: 600;
+                padding: 12px 10px;
+                font-size: 13px;
+                border: 1px solid #334155 !important;
+            }
+            .print-table td { 
+                border: 1px solid #e2e8f0 !important; 
+                padding: 10px; 
+                text-align: center; 
+                color: #334155 !important; 
+                font-size: 13px;
+            }
+            .print-table tbody tr:nth-child(even) { background-color: #f8fafc !important; }
+            .print-summary { 
+                margin-left: auto;
+                width: 100%;
+                max-width: 380px;
+                background: linear-gradient(135deg, #f0fdf4, #dcfce7) !important; 
+                border: 1px solid #bbf7d0 !important; 
+                padding: 20px; 
+                border-radius: 12px;
+            }
+            .print-summary div { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; color: #1e293b; }
+            .print-summary .grand-total-row {
+                border-top: 2px dashed #86efac;
+                margin-top: 8px;
+                padding-top: 12px;
+                font-size: 18px;
+                color: #166534;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div id="screen-home" class="screen active">
+            <div class="header">
+                <h1 id="home-main-title">🥛 कृष्णा डेयरी डैशबोर्ड</h1>
+                <button class="btn btn-orange" onclick="showScreen('screen-manager')">⚙️ रेट मैनेजर</button>
+            </div>
+            
+            <div class="add-customer-box">
+                <input type="text" id="new-customer-name" placeholder="ग्राहक का नाम..." style="flex:2;">
+                <select id="customer-district-select" style="flex:1;"></select>
+                <button class="btn" onclick="addCustomer()">जोड़ें</button>
+            </div>
+
+            <div class="search-box-container">
+                <input type="text" id="customer-search-input" class="search-input" placeholder="🔍 ग्राहक का नाम खोजें..." oninput="renderCustomerList()">
+            </div>
+            
+            <div class="list-scroll" id="customers-container"></div>
+        </div>
+
+        <div id="screen-detail" class="screen">
+            <div class="header">
+                <button class="back-btn" onclick="showScreen('screen-home')">← बैक</button>
+                <h1 id="detail-title">रिकॉर्ड</h1>
+                <button class="btn btn-orange" style="padding: 6px 12px; font-size:13px;" onclick="openHistoryScreen()">📜 इतिहास देखें</button>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-bottom:10px; flex-shrink:0; align-items:center;">
+                <div style="flex:1;">
+                    <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:2px;">चक्र शुरू होने की तारीख</label>
+                    <input type="date" id="cycle-start-date" onchange="onStartDateChanged(this.value)">
+                </div>
+                <span id="badge-district" style="background:var(--accent-blue); padding:10px 12px; border-radius:8px; font-size:12px; font-weight:bold; margin-top:14px;">जिला: --</span>
+            </div>
+
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <div class="title">कुल दूध (किग्राम)</div>
+                    <div class="value" id="sum-milk">0.00</div>
+                </div>
+                <div class="summary-card">
+                    <div class="title">संबल+जिला बोनस</div>
+                    <div class="value" style="color:var(--accent-orange)" id="sum-bonus">₹0.00</div>
+                </div>
+                <div class="summary-card">
+                    <div class="title">दूध मूल रकम</div>
+                    <div class="value" id="sum-base-amount">₹0.00</div>
+                </div>
+                <div class="summary-card">
+                    <div class="title">कुल भुगतान</div>
+                    <div class="value" style="color:var(--accent-green)" id="sum-grand-total">₹0.00</div>
+                </div>
+            </div>
+
+            <div class="table-scroll-container">
+                <table class="record-table">
+                    <thead>
+                        <tr>
+                            <th>तारीख (दिन)</th>
+                            <th>मात्रा</th>
+                            <th>FAT</th>
+                            <th>SNF</th>
+                            <th>रेट</th>
+                            <th>रकम</th>
+                        </tr>
+                    </thead>
+                    <tbody id="days-table-body"></tbody>
+                </table>
+            </div>
+
+            <div class="footer-bar">
+                <button class="btn btn-green" style="flex:1;" onclick="printMonthlyInvoice(false)">🖨️ प्रिंट</button>
+                <button class="btn btn-green" style="flex:2;" onclick="saveCurrentMonthData()">💾 डेटा सेव करें</button>
+            </div>
+        </div>
+
+        <div id="screen-history" class="screen">
+            <div class="header">
+                <button class="back-btn" onclick="showScreen('screen-detail')">← बैक</button>
+                <h1 id="history-title">📜 पुराने महीनों का इतिहास</h1>
+            </div>
+            <div class="history-list-scroll" id="history-container"></div>
+        </div>
+
+        <div id="screen-history-edit" class="screen">
+            <div class="header">
+                <button class="back-btn" onclick="showScreen('screen-history')">← बैक</button>
+                <h1 id="history-edit-title">इतिहास संशोधन</h1>
+            </div>
+
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <div class="title">कुल दूध (किग्राम)</div>
+                    <div class="value" id="hist-sum-milk">0.00</div>
+                </div>
+                <div class="summary-card">
+                    <div class="title">संबल+जिला बोनस</div>
+                    <div class="value" style="color:var(--accent-orange)" id="hist-sum-bonus">₹0.00</div>
+                </div>
+                <div class="summary-card">
+                    <div class="title">दूध मूल रकम</div>
+                    <div class="value" id="hist-sum-base-amount">₹0.00</div>
+                </div>
+                <div class="summary-card">
+                    <div class="title">कुल भुगतान</div>
+                    <div class="value" style="color:var(--accent-green)" id="hist-sum-grand-total">₹0.00</div>
+                </div>
+            </div>
+
+            <div class="table-scroll-container">
+                <table class="record-table">
+                    <thead>
+                        <tr>
+                            <th>तारीख (दिन)</th>
+                            <th>मात्रा</th>
+                            <th>FAT</th>
+                            <th>SNF</th>
+                            <th>रेट</th>
+                            <th>रकम</th>
+                        </tr>
+                    </thead>
+                    <tbody id="hist-days-table-body"></tbody>
+                </table>
+            </div>
+
+            <div class="footer-bar">
+                <button class="btn btn-green" style="flex: 1;" onclick="printMonthlyInvoice(true)">🖨️ प्रिंट</button>
+                <button class="btn btn-full btn-green" style="flex: 2;" onclick="saveArchivedMonthEditedData()">💾 रिकॉर्ड सेव करें</button>
+            </div>
+        </div>
+
+        <div id="screen-manager" class="screen">
+            <div class="header">
+                <button class="back-btn" onclick="showScreen('screen-home')">← मुख्य पृष्ठ</button>
+                <h1>⚙️ जिला एवं रेट लिस्ट मैनेजर</h1>
+            </div>
+
+            <div class="add-customer-box" style="background:var(--bg-card); padding:12px; border-radius:8px; border:1px solid var(--border-color);">
+                <input type="text" id="new-district-name" placeholder="नया जिला का नाम...">
+                <button class="btn btn-green" onclick="addNewDistrict()">➕ जिला जोड़ें</button>
+            </div>
+
+            <div class="search-box-container">
+                <input type="text" id="district-search-input" class="search-input" placeholder="🔍 जिले का नाम खोजें..." oninput="renderManagerPanel()">
+            </div>
+
+            <h3 style="font-size:14px; margin-bottom:10px; color:var(--text-muted);">जिले की सूची:</h3>
+            <div class="list-scroll" id="manager-districts-list"></div>
+        </div>
+
+        <div id="screen-html-importer" class="screen">
+            <div class="header">
+                <button class="back-btn" onclick="showScreen('screen-manager')">← वापस</button>
+                <h1 id="importer-title">डेटा लोडर एवं नियम सेटिंग</h1>
+            </div>
+
+            <div class="config-section">
+                <h4 style="font-size:13px; color:var(--accent-orange); margin-bottom:10px;">📋 इस जिले के रिजेक्शन और बोनस नियम सेट करें:</h4>
+                <div class="config-row">
+                    <div>
+                        <label>मिनिमम FAT</label>
+                        <input type="number" step="0.1" id="cfg-min-fat" value="3.2">
+                    </div>
+                    <div>
+                        <label>मिनिमम SNF</label>
+                        <input type="number" step="0.1" id="cfg-min-snf" value="8.3">
+                    </div>
+                </div>
+                <div class="config-row">
+                    <div>
+                        <label>सरकारी संबल बोनस (₹)</label>
+                        <input type="number" step="0.1" id="cfg-bonus-liter" value="10.0">
+                    </div>
+                    <div>
+                        <label>जिला बोनस (%)</label>
+                        <input type="number" id="cfg-bonus-percent" value="0">
+                    </div>
+                </div>
+                <button class="btn btn-orange" style="width:100%; padding:8px; font-size:12px;" onclick="saveDistrictRules()">💾 नियम सेव करें</button>
+            </div>
+
+            <div style="background:var(--bg-card); padding:14px; border-radius:10px; border:1px solid var(--border-color); display:flex; flex-direction:column; gap:12px; flex-grow:1; overflow-y:auto;">
+                <div style="background:#1e2942; padding:12px; border-radius:8px; border:1px dashed var(--accent-blue); text-align:center;">
+                    <span style="font-size:13px; font-weight:500; display:block; margin-bottom:8px;">📸 फोटो / स्क्रीनशॉट से ऑटोमैटिक डेटा पढ़ें</span>
+                    <input type="file" id="scanner-file-input" accept="image/*" style="display:none;" onchange="scanImageForData(this)">
+                    <button class="btn btn-green" style="width:100%; margin-bottom:6px;" onclick="document.getElementById('scanner-file-input').click()">📁 गैलरी से फोटो चुनें</button>
+                    <div id="scanner-loading">⏳ फोटो स्कैन की जा रही है...</div>
+                </div>
+                <div style="text-align:center; color:var(--text-muted); font-size:12px;">— या पारंपरिक तरीका —</div>
+                <textarea id="html-code-input" placeholder="या यहां <table> ... </table> का पूरा कोड पेस्ट करें..." style="height:120px; resize:none; font-family:monospace; font-size:12px; padding:10px; background:#0b0f19; color:var(--accent-green);"></textarea>
+                <button class="btn" style="font-size:14px; padding:10px;" onclick="processHtmlTableCode()">⚡ मैन्युअल कोड इम्पोर्ट करें</button>
+            </div>
+        </div>
+
+        <!-- 🟢 रीयल-टाइम क्लाउड स्टेटस इंडिकेटर बार -->
+        <div class="sync-status-bar" id="cloud-sync-indicator">☁️ क्लाउड सिंक चालू है...</div>
+    </div>
+
+    <div class="modal-overlay" id="month-modal">
+        <div class="modal-box">
+            <h2 style="margin-bottom:10px;">30 दिन पूरे हो गए!</h2>
+            <p style="font-size: 14px; color: var(--text-muted); line-height: 1.5;">इस ग्राहक के 30 दिनों का डेटा भरा जा चुका है। इसे पुराने इतिहास में लॉक करें?</p>
+            <div class="modal-buttons">
+                <button class="btn btn-red" onclick="closeModal()">कैंसल</button>
+                <button class="btn btn-green" onclick="confirmNextMonthCycle()">हाँ, लॉक करें</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="print-invoice-area">
+        <div class="print-header">
+            <h2 id="print-main-title">कृष्णा डेयरी मिल्क इनवॉइस</h2>
+            <p>मासिक दुग्ध वितरण रिपोर्ट एवं शुद्ध भुगतान विवरणी</p>
+        </div>
+        <div class="print-meta">
+            <div><strong>👤 ग्राहक का नाम</strong> <span id="p-name">---</span></div>
+            <div><strong>📍 संबंधित जिला</strong> <span id="p-district">---</span></div>
+            <div><strong>📅 रिकॉर्ड चक्र अवधि</strong> <span id="p-period">---</span></div>
+        </div>
+        <table class="print-table">
+            <thead>
+                <tr>
+                    <th>तारीख</th>
+                    <th>विवरण (क्र.)</th>
+                    <th>मात्रा (किग्रा)</th>
+                    <th>FAT (%)</th>
+                    <th>SNF (%)</th>
+                    <th>रेट (₹)</th>
+                    <th>कुल रकम (₹)</th>
+                </tr>
+            </thead>
+            <tbody id="print-table-body"></tbody>
+        </table>
+        <div class="print-summary">
+            <div><span>कुल दूध मात्रा:</span><strong><span id="p-total-milk">0.00</span> किग्राम</strong></div>
+            <div><span>मूल दूध राशि:</span><span><span id="p-base-amount">₹0.00</span></span></div>
+            <div><span>कुल बोनस:</span><span style="color: #b45309;"><span id="p-bonus-amount">₹0.00</span></span></div>
+            <div class="grand-total-row"><span>शुद्ध देय राशि:</span><strong><span id="p-total-amount">₹0.00</span></strong></div>
+        </div>
+    </div>
+
+    <script>
+        // -------------------------------------------------------------
+        // 🔥 1. FIREBASE CONFIGURATION & INITIALIZATION
+        // -------------------------------------------------------------
+        const firebaseConfig = {
+            apiKey: "AIzaSyAs7-SampleKeyPlaceholderProjectXYZ",
+            authDomain: "milk-tracker-cloud-v3.firebaseapp.com",
+            projectId: "milk-tracker-cloud-v3",
+            storageBucket: "milk-tracker-cloud-v3.appspot.com",
+            messagingSenderId: "1234567890",
+            appId: "1:1234567890:web:abcd1234efgh"
+        };
+
+        let db = null;
+        let dbDairyCollectionName = "default_dairy";
+
+        function initFirebase() {
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                db = firebase.firestore();
+                console.log("Firebase Database Initialized successfully!");
+            } catch (error) {
+                console.error("Firebase Initialization Error: ", error);
+                document.getElementById('cloud-sync-indicator').innerText = "❌ क्लाउड कनेक्ट एरर";
+            }
+        }
+
+        // -------------------------------------------------------------
+        // 🚀 2. CORE APP DATA VARIABLES
+        // -------------------------------------------------------------
+        let appData = JSON.parse(localStorage.getItem('milk_tracker_multi_v3')) || { customers: {} };
+        let districtRules = JSON.parse(localStorage.getItem('milk_district_rules_v3')) || {
+            "हनुमानगढ़": { minFat: 3.2, minSnf: 8.3, govtBonusPerLiter: 10.0, extraPercentOnBase: 10 },
+            "सिरसा विटा": { minFat: 3.2, minSnf: 8.3, govtBonusPerLiter: 10.0, extraPercentOnBase: 0 }
+        };
+        let globalRates = JSON.parse(localStorage.getItem('milk_tracker_rates_v3')) || { "सिरसा विटा": {}, "हनुमानगढ़": {} };
+        
+        let currentCustomerId = null;
+        let selectedDistrictForImport = null;
+        let selectedHistoryIndex = null;
+        const daysOfWeek = ["रवि", "सोम", "मंगल", "बुध", "गुरु", "शुक्र", "शनि"];
+
+        // -------------------------------------------------------------
+        // ☁️ 3. CLOUD BACKUP & SYNCHRONIZATION LOGIC
+        // -------------------------------------------------------------
+        function setCloudStatus(statusText) {
+            document.getElementById('cloud-sync-indicator').innerText = statusText;
+        }
+
+        function saveToCloudBackup() {
+            if (!db || !dbDairyCollectionName || dbDairyCollectionName === "default_dairy") return;
+            
+            setCloudStatus("⏳ क्लाउड पर बैकअप हो रहा है...");
+            
+            db.collection("dairies").doc(dbDairyCollectionName).set({
+                appData: appData,
+                districtRules: districtRules,
+                globalRates: globalRates,
+                lastUpdated: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true })
+            .then(() => {
+                setCloudStatus("✅ क्लाउड बैकअप सुरक्षित");
+            })
+            .catch((error) => {
+                console.error("Cloud Backup Failed: ", error);
+                setCloudStatus("⚠️ बैकअप पेंडिंग (इंटरनेट जांचें)");
+            });
+        }
+
+        function loadFromCloudBackup() {
+            if (!db || !dbDairyCollectionName || dbDairyCollectionName === "default_dairy") return;
+            
+            setCloudStatus("📥 क्लाउड से डेटा लोड हो रहा है...");
+            
+            db.collection("dairies").doc(dbDairyCollectionName).get()
+            .then((doc) => {
+                if (doc.exists) {
+                    const cloudData = doc.data();
+                    if (cloudData.appData) appData = cloudData.appData;
+                    if (cloudData.districtRules) districtRules = cloudData.districtRules;
+                    if (cloudData.globalRates) globalRates = cloudData.globalRates;
+                    
+                    localStorage.setItem('milk_tracker_multi_v3', JSON.stringify(appData));
+                    localStorage.setItem('milk_district_rules_v3', JSON.stringify(districtRules));
+                    localStorage.setItem('milk_tracker_rates_v3', JSON.stringify(globalRates));
+                    
+                    updateDistrictDropdown();
+                    renderCustomerList();
+                    setCloudStatus("✅ क्लाउड डेटा सिंक पूरा हुआ");
+                } else {
+                    setCloudStatus("🆕 क्लाउड पर नई डेयरी फ़ाइल तैयार है");
+                    saveToCloudBackup();
+                }
+            })
+            .catch((error) => {
+                console.error("Cloud Download Error: ", error);
+                setCloudStatus("⚠️ ऑफलाइन मोड एक्टिव");
+            });
+        }
+
+        function syncDairyNameFromHomePortal() {
+            const savedDairyName = localStorage.getItem('owner_dairy_name');
+            if (savedDairyName && savedDairyName.trim() !== "") {
+                dbDairyCollectionName = savedDairyName.trim().replace(/[^a-zA-Z0-9_]/g, "_");
+                document.getElementById('print-main-title').innerText = savedDairyName + " मिल्क इनवॉइस";
+                document.getElementById('home-main-title').innerText = "🥛 " + savedDairyName + " डैशबोर्ड";
+            }
+        }
+
+        // -------------------------------------------------------------
+        // 💾 4. LOCAL STORAGE WRAPPERS (ALWAYS TRIGGERS CLOUD SYNC)
+        // -------------------------------------------------------------
+        function saveToLocalStorage() { 
+            localStorage.setItem('milk_tracker_multi_v3', JSON.stringify(appData)); 
+            saveToCloudBackup();
+        }
+        function saveRatesToLocalStorage() { 
+            localStorage.setItem('milk_tracker_rates_v3', JSON.stringify(globalRates)); 
+            saveToCloudBackup();
+        }
+        function saveRulesToLocalStorage() { 
+            localStorage.setItem('milk_district_rules_v3', JSON.stringify(districtRules)); 
+            saveToCloudBackup();
+        }
+
+        // -------------------------------------------------------------
+        // 📱 5. APP INTERFACE & RUNTIME LOGIC
+        // -------------------------------------------------------------
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            if(screenId === 'screen-home') { 
+                document.getElementById('customer-search-input').value = ''; 
+                updateDistrictDropdown(); 
+                renderCustomerList(); 
+            }
+            if(screenId === 'screen-manager') {
+                document.getElementById('district-search-input').value = ''; 
+                renderManagerPanel();
+            }
+        }
+
+        function updateDistrictDropdown() {
+            const select = document.getElementById('customer-district-select');
+            if(!select) return;
+            select.innerHTML = '';
+            Object.keys(globalRates).forEach(dist => {
+                let opt = document.createElement('option'); opt.value = dist; opt.innerText = dist;
+                select.appendChild(opt);
+            });
+        }
+
+        function renderCustomerList() {
+            const container = document.getElementById('customers-container');
+            const searchQuery = document.getElementById('customer-search-input').value.toLowerCase().trim();
+            container.innerHTML = '';
+            
+            const keys = Object.keys(appData.customers);
+            if(keys.length === 0){
+                container.innerHTML = `<p style="color:var(--text-muted); text-align:center; padding:40px;">कोई ग्राहक नहीं है। ऊपर जोड़ें।</p>`;
+                return;
+            }
+
+            keys.forEach(id => {
+                const customer = appData.customers[id];
+                if (customer.name.toLowerCase().includes(searchQuery) || customer.district.toLowerCase().includes(searchQuery)) {
+                    const item = document.createElement('div');
+                    item.className = 'customer-item';
+                    item.innerHTML = `
+                        <div style="flex-grow:1; font-weight:500;" onclick="openCustomerDetail('${id}')">👤 ${customer.name} <small style="color:var(--accent-orange);">(${customer.district})</small></div>
+                        <button class="btn btn-red" style="padding:5px 10px; font-size:12px;" onclick="deleteCustomer('${id}', event)">हटाएं</button>
+                    `;
+                    container.appendChild(item);
+                }
+            });
+        }
+
+        function addCustomer() {
+            const nameInput = document.getElementById('new-customer-name');
+            const distSelect = document.getElementById('customer-district-select');
+            if(!nameInput.value.trim() || !distSelect.value) return;
+
+            const id = 'cust_' + Date.now();
+            appData.customers[id] = {
+                name: nameInput.value.trim(),
+                district: distSelect.value,
+                startDate: new Date().toISOString().split('T')[0],
+                records: {},
+                history: []
+            };
+            saveToLocalStorage();
+            nameInput.value = '';
+            showScreen('screen-home');
+        }
+
+        function deleteCustomer(id, e) {
+            e.stopPropagation();
+            if(confirm("क्या आप वाकई इस ग्राहक का पूरा अकाउंट हटाना चाहते हैं?")) { 
+                delete appData.customers[id]; 
+                saveToLocalStorage(); 
+                renderCustomerList(); 
+            }
+        }
+
+        function openCustomerDetail(id) {
+            currentCustomerId = id;
+            const customer = appData.customers[id];
+            if(!customer.history) customer.history = []; 
+            
+            document.getElementById('detail-title').innerText = `🥛 ${customer.name}`;
+            document.getElementById('cycle-start-date').value = customer.startDate;
+            document.getElementById('badge-district').innerText = `जिला: ${customer.district}`;
+            showScreen('screen-detail');
+            renderMonthTable();
+        }
+
+        function onStartDateChanged(val) {
+            if(!val) return;
+            appData.customers[currentCustomerId].startDate = val;
+            saveToLocalStorage();
+            renderMonthTable();
+        }
+
+        function getDynamicRate(district, fat, snf) {
+            if (fat === undefined || fat === null || fat === "" || snf === undefined || snf === null || snf === "") return 0;
+            
+            let fatVal = parseFloat(String(fat).trim());
+            let snfVal = parseFloat(String(snf).trim());
+            if (isNaN(fatVal) || isNaN(snfVal)) return 0;
+
+            let rules = districtRules[district] || { minFat: 3.2, minSnf: 8.3 };
+            if (fatVal < rules.minFat || snfVal < rules.minSnf) return "REJECTED";
+
+            if (!globalRates[district]) return 0;
+
+            let availableSnfs = Object.keys(globalRates[district]).map(Number).sort((a, b) => a - b);
+            if (availableSnfs.length === 0) return 0;
+
+            let maxSnfInTable = Math.max(...availableSnfs);
+            if (snfVal > maxSnfInTable) snfVal = maxSnfInTable;
+
+            let snfKey = snfVal.toFixed(1);
+            if (!globalRates[district][snfKey]) return 0;
+
+            let availableFats = Object.keys(globalRates[district][snfKey]).map(Number).sort((a, b) => a - b);
+            if (availableFats.length === 0) return 0;
+
+            let maxFatInTable = Math.max(...availableFats);
+            if (fatVal > maxFatInTable) fatVal = maxFatInTable;
+
+            let fatKey = fatVal.toFixed(1);
+            return globalRates[district][snfKey][fatKey] !== undefined ? globalRates[district][snfKey][fatKey] : 0;
+        }
+
+        function get30DaysArray(startDateStr) {
+            let dates = [];
+            let start = new Date(startDateStr);
+            for(let i=0; i<30; i++) {
+                let next = new Date(start);
+                next.setDate(start.getDate() + i);
+                dates.push(next.toISOString().split('T')[0]);
+            }
+            return dates;
+        }
+
+        function renderMonthTable() {
+            const customer = appData.customers[currentCustomerId];
+            const tbody = document.getElementById('days-table-body');
+            tbody.innerHTML = '';
+
+            const daysArray = get30DaysArray(customer.startDate);
+
+            daysArray.forEach((dateStr, index) => {
+                const dayNum = index + 1;
+                const rec = customer.records[dateStr] || { qty: "", fat: "", snf: "" };
+                const dateObj = new Date(dateStr);
+                const dayName = daysOfWeek[dateObj.getDay()];
+                
+                let rateResult = getDynamicRate(customer.district, rec.fat, rec.snf);
+                let isRejected = rateResult === "REJECTED";
+                let rate = isRejected ? 0 : rateResult;
+                let currentQty = parseFloat(rec.qty) || 0;
+                let amt = (currentQty > 0 && !isRejected) ? (currentQty * rate) : 0;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${dateObj.getDate()}/${dateObj.getMonth()+1}</strong> <small style="color:var(--text-muted)">(${dayName}-${dayNum})</small></td>
+                    <td><input type="number" step="0.01" class="qty-input" value="${rec.qty}" placeholder="0.0" oninput="updateRow('${dateStr}', 'qty', this.value)"></td>
+                    <td><input type="number" step="0.1" class="fat-input" value="${rec.fat}" placeholder="0.0" oninput="updateRow('${dateStr}', 'fat', this.value)"></td>
+                    <td><input type="number" step="0.1" class="snf-input" value="${rec.snf}" placeholder="0.0" oninput="updateRow('${dateStr}', 'snf', this.value)"></td>
+                    <td id="rate-${dateStr}">${isRejected ? '<span class="status-rejected">रिजेक्ट</span>' : '₹'+rate.toFixed(2)}</td>
+                    <td id="amt-${dateStr}">₹${amt.toFixed(2)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            calculateGrandTotals();
+        }
+
+        function updateRow(dateStr, field, value) {
+            const customer = appData.customers[currentCustomerId];
+            if(!customer.records[dateStr]) customer.records[dateStr] = { qty: "", fat: "", snf: "" };
+            customer.records[dateStr][field] = value === "" ? "" : parseFloat(value);
+
+            const rec = customer.records[dateStr];
+            let rateResult = getDynamicRate(customer.district, rec.fat, rec.snf);
+            let isRejected = rateResult === "REJECTED";
+            let rate = isRejected ? 0 : rateResult;
+            let currentQty = parseFloat(rec.qty) || 0;
+            let amt = (currentQty > 0 && !isRejected) ? (currentQty * rate) : 0;
+
+            document.getElementById(`rate-${dateStr}`).innerHTML = isRejected ? '<span class="status-rejected">रिजेक्ट</span>' : `₹${rate.toFixed(2)}`;
+            document.getElementById(`amt-${dateStr}`).innerText = `₹${amt.toFixed(2)}`;
+            
+            calculateGrandTotals();
+            checkIf30DaysFilled();
+        }
+
+        function calculateGrandTotals() {
+            const customer = appData.customers[currentCustomerId];
+            let totalMilk = 0, totalBaseAmount = 0;
+            const daysArray = get30DaysArray(customer.startDate);
+            
+            daysArray.forEach(dStr => {
+                let rec = customer.records[dStr];
+                if(rec && (parseFloat(rec.qty) || 0) > 0) {
+                    let currentQty = parseFloat(rec.qty) || 0;
+                    let rateResult = getDynamicRate(customer.district, rec.fat, rec.snf);
+                    if(rateResult !== "REJECTED") {
+                        totalMilk += currentQty;
+                        totalBaseAmount += (currentQty * rateResult);
+                    }
+                }
+            });
+            
+            let rules = districtRules[customer.district] || { govtBonusPerLiter: 0, extraPercentOnBase: 0 };
+            let govtBonus = totalMilk * (rules.govtBonusPerLiter || 0);
+            let extraPercentBonus = totalBaseAmount * ((rules.extraPercentOnBase || 0) / 100);
+            let totalBonusCalculated = govtBonus + extraPercentBonus;
+            
+            document.getElementById('sum-milk').innerText = totalMilk.toFixed(2);
+            document.getElementById('sum-bonus').innerText = `₹${totalBonusCalculated.toFixed(2)}`;
+            document.getElementById('sum-base-amount').innerText = `₹${totalBaseAmount.toFixed(2)}`;
+            document.getElementById('sum-grand-total').innerText = `₹${(totalBaseAmount + totalBonusCalculated).toFixed(2)}`;
+        }
+
+        function checkIf30DaysFilled() {
+            const customer = appData.customers[currentCustomerId];
+            const daysArray = get30DaysArray(customer.startDate);
+            let filledCount = 0;
+            daysArray.forEach(dateStr => {
+                if (customer.records[dateStr] && customer.records[dateStr].qty !== "" && customer.records[dateStr].qty !== undefined) {
+                    filledCount++;
+                }
+            });
+            if (filledCount === 30) document.getElementById('month-modal').style.display = 'flex';
+        }
+
+        function closeModal() { document.getElementById('month-modal').style.display = 'none'; }
+
+        function confirmNextMonthCycle() {
+            closeModal();
+            const customer = appData.customers[currentCustomerId];
+            const daysArray = get30DaysArray(customer.startDate);
+            
+            let totalMilk = 0, totalBaseAmount = 0;
+            let detailedSnap = {};
+
+            daysArray.forEach(dStr => {
+                let rec = customer.records[dStr] || { qty: "", fat: "", snf: "" };
+                detailedSnap[dStr] = { qty: rec.qty, fat: rec.fat, snf: rec.snf };
+                
+                let currentQty = parseFloat(rec.qty) || 0;
+                let rateResult = getDynamicRate(customer.district, rec.fat, rec.snf);
+                if(rateResult !== "REJECTED" && currentQty > 0) {
+                    totalMilk += currentQty;
+                    totalBaseAmount += (currentQty * rateResult);
+                }
+            });
+
+            let d1 = new Date(daysArray[0]); let d2 = new Date(daysArray[29]);
+            let periodName = `${d1.getDate()}/${d1.getMonth()+1} से ${d2.getDate()}/${d2.getMonth()+1}`;
+
+            customer.history.push({
+                period: periodName,
+                startDateBackup: customer.startDate,
+                totalMilk: totalMilk,
+                totalBaseAmount: totalBaseAmount,
+                records: detailedSnap
+            });
+
+            let nextDay = new Date(daysArray[29]); nextDay.setDate(nextDay.getDate() + 1);
+            customer.startDate = nextDay.toISOString().split('T')[0];
+            customer.records = {};
+            saveToLocalStorage();
+            openCustomerDetail(currentCustomerId);
+        }
+
+        function saveCurrentMonthData() { 
+            saveToLocalStorage(); 
+            alert("डेटा सफलतापूर्वक सुरक्षित कर दिया गया है!"); 
+        }
+
+        function openHistoryScreen() { showScreen('screen-history'); renderHistoryBoxes(); }
+
+        function renderHistoryBoxes() {
+            const customer = appData.customers[currentCustomerId];
+            const container = document.getElementById('history-container');
+            container.innerHTML = '';
+
+            if(!customer.history || customer.history.length === 0) {
+                container.innerHTML = `<p style="color:var(--text-muted); text-align:center; padding:40px;">कोई पुराना इतिहास उपलब्ध नहीं है।</p>`;
+                return;
+            }
+
+            customer.history.forEach((hist, index) => {
+                let rules = districtRules[customer.district] || { govtBonusPerLiter: 0, extraPercentOnBase: 0 };
+                let govtBonus = (hist.totalMilk || 0) * rules.govtBonusPerLiter;
+                let extraPercentBonus = (hist.totalBaseAmount || 0) * (rules.extraPercentOnBase / 100);
+                let totalBonusCalculated = govtBonus + extraPercentBonus;
+                let grand = (hist.totalBaseAmount || 0) + totalBonusCalculated;
+
+                const box = document.createElement('div');
+                box.className = 'month-box-item';
+                box.innerHTML = `
+                    <div style="flex-grow:1;" onclick="openHistoryDetailedEdit(${index})">
+                        <strong style="color: var(--accent-green);">📅 अवधि: ${hist.period}</strong>
+                        <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">
+                            कुल दूध: ${(hist.totalMilk || 0).toFixed(2)} किग्राम | भुगतान: ₹${grand.toFixed(2)}
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <span style="color: var(--accent-blue); font-size: 12px;" onclick="openHistoryDetailedEdit(${index})">संशोधन/प्रिंट ✏️</span>
+                        <button class="btn btn-red" style="padding: 4px 8px; font-size: 11px;" onclick="deleteHistoryItem(${index}, event)">हटाएं 🗑️</button>
+                    </div>
+                `;
+                container.appendChild(box);
+            });
+        }
+
+        // 🗑️ पुराने इतिहास का महीना काटने/डिलीट करने का नया फ़ंक्शन
+        function deleteHistoryItem(index, e) {
+            e.stopPropagation(); // ताकि मुख्य बॉक्स क्लिक इवेंट ट्रिगर न हो
+            if(confirm("क्या आप वाकई इस महीने का इतिहास रिकॉर्ड हटाना चाहते हैं?")) {
+                const customer = appData.customers[currentCustomerId];
+                customer.history.splice(index, 1);
+                saveToLocalStorage();
+                renderHistoryBoxes();
+            }
+        }
+
+        function openHistoryDetailedEdit(index) {
+            selectedHistoryIndex = index;
+            showScreen('screen-history-edit');
+            renderHistoryEditTable();
+        }
+
+        function renderHistoryEditTable() {
+            const customer = appData.customers[currentCustomerId];
+            const hist = customer.history[selectedHistoryIndex];
+            const daysArray = get30DaysArray(hist.startDateBackup);
+            const tbody = document.getElementById('hist-days-table-body');
+            tbody.innerHTML = '';
+
+            document.getElementById('history-edit-title').innerText = `संशोधन: ${hist.period}`;
+
+            daysArray.forEach((dateStr, index) => {
+                const dayNum = index + 1;
+                const rec = hist.records[dateStr] || { qty: "", fat: "", snf: "" };
+                const dateObj = new Date(dateStr);
+                const dayName = daysOfWeek[dateObj.getDay()];
+
+                let rateResult = getDynamicRate(customer.district, rec.fat, rec.snf);
+                let isRejected = rateResult === "REJECTED";
+                let rate = isRejected ? 0 : rateResult;
+                let currentQty = parseFloat(rec.qty) || 0;
+                let amt = (currentQty > 0 && !isRejected) ? (currentQty * rate) : 0;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${dateObj.getDate()}/${dateObj.getMonth()+1}</strong> <small style="color:var(--text-muted)">(${dayName}-${dayNum})</small></td>
+                    <td><input type="number" step="0.01" class="qty-input" value="${rec.qty}" oninput="updateHistoryRowData('${dateStr}', 'qty', this.value)"></td>
+                    <td><input type="number" step="0.1" class="fat-input" value="${rec.fat}" oninput="updateHistoryRowData('${dateStr}', 'fat', this.value)"></td>
+                    <td><input type="number" step="0.1" class="snf-input" value="${rec.snf}" oninput="updateHistoryRowData('${dateStr}', 'snf', this.value)"></td>
+                    <td id="hist-rate-${dateStr}">${isRejected ? '<span class="status-rejected">रिजेक्ट</span>' : '₹'+rate.toFixed(2)}</td>
+                    <td id="hist-amt-${dateStr}">₹${amt.toFixed(2)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            calculateHistoryGrandTotals();
+        }
+
+        function updateHistoryRowData(dateStr, field, value) {
+            const customer = appData.customers[currentCustomerId];
+            const hist = customer.history[selectedHistoryIndex];
+            if(!hist.records[dateStr]) hist.records[dateStr] = { qty: "", fat: "", snf: "" };
+            hist.records[dateStr][field] = value === "" ? "" : parseFloat(value);
+
+            const rec = hist.records[dateStr];
+            let rateResult = getDynamicRate(customer.district, rec.fat, rec.snf);
+            let isRejected = rateResult === "REJECTED";
+            let rate = isRejected ? 0 : rateResult;
+            let currentQty = parseFloat(rec.qty) || 0;
+            let amt = (currentQty > 0 && !isRejected) ? (currentQty * rate) : 0;
+
+            document.getElementById(`hist-rate-${dateStr}`).innerHTML = isRejected ? '<span class="status-rejected">रिजेक्ट</span>' : `₹${rate.toFixed(2)}`;
+            document.getElementById(`hist-amt-${dateStr}`).innerText = `₹${amt.toFixed(2)}`;
+            calculateHistoryGrandTotals();
+        }
+
+        function calculateHistoryGrandTotals() {
+            const customer = appData.customers[currentCustomerId];
+            const hist = customer.history[selectedHistoryIndex];
+            const daysArray = get30DaysArray(hist.startDateBackup);
+            let totalMilk = 0, totalBaseAmount = 0;
+
+            daysArray.forEach(dateStr => {
+                let rec = hist.records[dateStr];
+                if(rec && (parseFloat(rec.qty) || 0) > 0) {
+                    let currentQty = parseFloat(rec.qty) || 0;
+                    let rateResult = getDynamicRate(customer.district, rec.fat, rec.snf);
+                    if(rateResult !== "REJECTED") {
+                        totalMilk += currentQty;
+                        totalBaseAmount += (currentQty * rateResult);
+                    }
+                }
+            });
+
+            hist.totalMilk = totalMilk; hist.totalBaseAmount = totalBaseAmount;
+            let rules = districtRules[customer.district] || { govtBonusPerLiter: 0, extraPercentOnBase: 0 };
+            let govtBonus = totalMilk * rules.govtBonusPerLiter;
+            let extraPercentBonus = totalBaseAmount * (rules.extraPercentOnBase / 100);
+            let totalBonusCalculated = govtBonus + extraPercentBonus;
+
+            document.getElementById('hist-sum-milk').innerText = totalMilk.toFixed(2);
+            document.getElementById('hist-sum-bonus').innerText = `₹${totalBonusCalculated.toFixed(2)}`;
+            document.getElementById('hist-sum-base-amount').innerText = `₹${totalBaseAmount.toFixed(2)}`;
+            document.getElementById('hist-sum-grand-total').innerText = `₹${(totalBaseAmount + totalBonusCalculated).toFixed(2)}`;
+        }
+
+        function saveArchivedMonthEditedData() { 
+            saveToLocalStorage(); 
+            alert("इतिहास रिकॉर्ड अपडेट हुआ!"); 
+            openHistoryScreen(); 
+        }
+
+        function addNewDistrict() {
+            const input = document.getElementById('new-district-name'); const name = input.value.trim();
+            if(!name) return;
+            if(!globalRates[name]) globalRates[name] = {};
+            if(!districtRules[name]) districtRules[name] = { minFat: 3.2, minSnf: 8.3, govtBonusPerLiter: 10.0, extraPercentOnBase: 0 };
+            saveRatesToLocalStorage(); saveRulesToLocalStorage();
+            input.value = '';
+            renderManagerPanel();
+        }
+
+        function renderManagerPanel() {
+            const container = document.getElementById('manager-districts-list');
+            const searchQuery = document.getElementById('district-search-input').value.toLowerCase().trim();
+            container.innerHTML = '';
+            
+            Object.keys(globalRates).forEach(dist => {
+                if (dist.toLowerCase().includes(searchQuery)) {
+                    const item = document.createElement('div');
+                    item.className = 'district-manage-item';
+                    let count = 0;
+                    Object.keys(globalRates[dist]).forEach(s => count += Object.keys(globalRates[dist][s]).length);
+
+                    item.innerHTML = `
+                        <div style="flex-grow:1;" onclick="openHtmlImporterScreen('${dist}')">
+                            <strong>📍 ${dist}</strong><br>
+                            <small style="color:var(--text-muted); font-size:11px;">⚙️ नियम सेटिंग्स और फोटो/HTML लोडर खोलें (रेट काउंट: ${count})</small>
+                        </div>
+                        <button class="btn btn-red" style="padding:4px 8px; font-size:11px;" onclick="deleteDistrict('${dist}', event)">हटाएं</button>
+                    `;
+                    container.appendChild(item);
+                }
+            });
+        }
+
+        function deleteDistrict(dist, e) {
+            e.stopPropagation();
+            if(confirm("पूरा जिला डिलीट करें?")) { 
+                delete globalRates[dist]; 
+                delete districtRules[dist]; 
+                saveRatesToLocalStorage(); 
+                saveRulesToLocalStorage(); 
+                renderManagerPanel(); 
+            }
+        }
+
+        function openHtmlImporterScreen(dist) {
+            selectedDistrictForImport = dist;
+            document.getElementById('importer-title').innerText = `⚙️ ${dist} - कंट्रोल पैनल`;
+            
+            let rules = districtRules[dist] || { minFat: 3.2, minSnf: 8.3, govtBonusPerLiter: 10.0, extraPercentOnBase: 0 };
+            document.getElementById('cfg-min-fat').value = rules.minFat;
+            document.getElementById('cfg-min-snf').value = rules.minSnf;
+            document.getElementById('cfg-bonus-liter').value = rules.govtBonusPerLiter;
+            document.getElementById('cfg-bonus-percent').value = rules.extraPercentOnBase;
+
+            document.getElementById('html-code-input').value = '';
+            showScreen('screen-html-importer');
+        }
+
+        function saveDistrictRules() {
+            if(!selectedDistrictForImport) return;
+            districtRules[selectedDistrictForImport] = {
+                minFat: parseFloat(document.getElementById('cfg-min-fat').value) || 0,
+                minSnf: parseFloat(document.getElementById('cfg-min-snf').value) || 0,
+                govtBonusPerLiter: parseFloat(document.getElementById('cfg-bonus-liter').value) || 0,
+                extraPercentOnBase: parseFloat(document.getElementById('cfg-bonus-percent').value) || 0
+            };
+            saveRulesToLocalStorage();
+            alert(`"${selectedDistrictForImport}" जिले के नियम सुरक्षित कर दिए गए हैं!`);
+        }
+
+        function scanImageForData(inputElement) {
+            const file = inputElement.files[0];
+            if (!file) return;
+
+            const loader = document.getElementById('scanner-loading');
+            loader.style.display = 'block';
+
+            Tesseract.recognize(file, 'eng', {
+                logger: m => console.log(m)
+            }).then(({ data: { text } }) => {
+                loader.style.display = 'none';
+                parseScannedTextToGrid(text);
+            }).catch(err => {
+                loader.style.display = 'none';
+                alert("स्कैन करने में समस्या आई, कृपया दोबारा साफ फोटो अपलोड करें।");
+                console.error(err);
+            });
+        }
+
+        function parseScannedTextToGrid(text) {
+            let lines = text.split('\n');
+            let matchedCount = 0;
+
+            lines.forEach(line => {
+                let numbers = line.match(/[0-9.]+/g);
+                if (numbers && numbers.length >= 3) {
+                    let val1 = parseFloat(numbers[0]);
+                    let val2 = parseFloat(numbers[1]);
+                    let val3 = parseFloat(numbers[2]);
+
+                    let fat = 0, snf = 0, rate = 0;
+                    if (val1 > 5 && val1 < 12) { fat = val1; snf = val2; rate = val3; } 
+                    else if (val2 > 5 && val2 < 12) { snf = val1; fat = val2; rate = val3; }
+                    else if (val1 > 3 && val1 < 5) { fat = val1; snf = val2; rate = val3; }
+                    else { fat = val1; snf = val2; rate = val3; }
+
+                    let fatKey = fat.toFixed(1);
+                    let snfKey = snf.toFixed(1);
+
+                    if (!isNaN(fat) && !isNaN(snf) && !isNaN(rate) && rate > 0 && fat > 0 && snf > 0) {
+                        if (!globalRates[selectedDistrictForImport][snfKey]) {
+                            globalRates[selectedDistrictForImport][snfKey] = {};
+                        }
+                        globalRates[selectedDistrictForImport][snfKey][fatKey] = rate;
+                        matchedCount++;
+                    }
+                }
+            });
+
+            if (matchedCount > 0) {
+                saveRatesToLocalStorage();
+                alert(`सफलता: फोटो से कुल ${matchedCount} रेट वैल्यू को पहचानकर सेव कर लिया गया है!`);
+                showScreen('screen-manager');
+            } else {
+                alert("फोटो से टेबल स्ट्रक्चर स्पष्ट नहीं हो पाया।");
+                document.getElementById('html-code-input').value = text;
+            }
+        }
+
+        function processHtmlTableCode() {
+            const code = document.getElementById('html-code-input').value;
+            if(!code.trim()) { alert("कृपया कोड पेस्ट करें!"); return; }
+
+            const parserDiv = document.createElement('div'); parserDiv.innerHTML = code;
+            const table = parserDiv.querySelector('table');
+            if(!table) { alert("त्रुटि: वैलिड <table> टैग नहीं मिला!"); return; }
+
+            const rows = table.querySelectorAll('tr');
+            if(rows.length < 2) { alert("टेबल खाली है!"); return; }
+
+            let snfHeaders = []; const headerCells = rows[0].querySelectorAll('th, td');
+            for(let j = 1; j < headerCells.length; j++) {
+                snfHeaders[j] = headerCells[j].innerText.replace(/[^0-9.]/g, '');
+            }
+
+            let importCount = 0;
+            for(let i = 1; i < rows.length; i++) {
+                const cells = rows[i].querySelectorAll('td, th');
+                if(cells.length < 2) continue;
+                let fatValue = parseFloat(cells[0].innerText.replace(/[^0-9.]/g, '')).toFixed(1);
+                if(isNaN(fatValue)) continue;
+
+                for(let k = 1; k < cells.length; k++) {
+                    let snfValue = parseFloat(snfHeaders[k]).toFixed(1);
+                    let rateValue = parseFloat(cells[k].innerText.replace(/[^0-9.]/g, ''));
+
+                    if(!isNaN(snfValue) && !isNaN(rateValue) && rateValue > 0) {
+                        // 🟢 सुधारा गया: [snValue] को बदलकर [snfValue] किया गया
+                        if(!globalRates[selectedDistrictForImport][snfValue]) globalRates[selectedDistrictForImport][snfValue] = {};
+                        globalRates[selectedDistrictForImport][snfValue][fatValue] = rateValue;
+                        importCount++;
+                    }
+                }
+            }
+            saveRatesToLocalStorage(); 
+            showScreen('screen-manager');
+            alert(`सफलतापूर्वक कोड से ${importCount} रेट लोड हो गए!`);
+        }
+
+        function printMonthlyInvoice(isHistoryMode) {
+            syncDairyNameFromHomePortal();
+
+            const customer = appData.customers[currentCustomerId];
+            let recordsSource = {}; let startDate = "", periodText = "";
+
+            if(isHistoryMode) {
+                const htmlHist = customer.history[selectedHistoryIndex];
+                recordsSource = htmlHist.records; startDate = htmlHist.startDateBackup; periodText = htmlHist.period;
+            } else {
+                recordsSource = customer.records; startDate = customer.startDate;
+                let daysArray = get30DaysArray(startDate);
+                let d1 = new Date(daysArray[0]); let d2 = new Date(daysArray[29]);
+                periodText = `${d1.getDate()}/${d1.getMonth()+1} से ${d2.getDate()}/${d2.getMonth()+1}`;
+            }
+
+            document.getElementById('p-name').innerText = customer.name;
+            document.getElementById('p-district').innerText = customer.district;
+            document.getElementById('p-period').innerText = periodText;
+
+            const printTbody = document.getElementById('print-table-body');
+            printTbody.innerHTML = '';
+            let daysArray = get30DaysArray(startDate);
+            let totalMilk = 0, totalBaseAmount = 0;
+
+            daysArray.forEach((dateStr, index) => {
+                let rec = recordsSource[dateStr] || { qty: "", fat: "", snf: "" };
+                let qty = parseFloat(rec.qty) || 0; let fat = parseFloat(rec.fat) || 0; let snf = parseFloat(rec.snf) || 0;
+                
+                let rateResult = getDynamicRate(customer.district, fat, snf);
+                let isRejected = rateResult === "REJECTED";
+                let rate = isRejected ? 0 : rateResult;
+                let amt = qty * rate;
+
+                if(!isRejected) { totalMilk += qty; totalBaseAmount += amt; }
+                let dateObj = new Date(dateStr);
+
+                let tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${dateObj.getDate()}/${dateObj.getMonth()+1}</td>
+                    <td>दिन ${index + 1} (${daysOfWeek[dateObj.getDay()]})</td>
+                    <td>${qty > 0 ? qty.toFixed(2) : '-'}</td>
+                    <td>${qty > 0 ? fat.toFixed(1) : '-'}</td>
+                    <td>${qty > 0 ? snf.toFixed(1) : '-'}</td>
+                    <td>${isRejected ? '<span class="status-rejected">रिजेक्ट</span>' : '₹'+rate.toFixed(2)}</td>
+                    <td>₹${qty > 0 ? amt.toFixed(2) : '0.00'}</td>
+                `;
+                printTbody.appendChild(tr);
+            });
+
+            let rules = districtRules[customer.district] || { govtBonusPerLiter: 0, extraPercentOnBase: 0 };
+            let govtBonus = totalMilk * rules.govtBonusPerLiter;
+            let extraPercentBonus = totalBaseAmount * (rules.extraPercentOnBase / 100);
+            let totalBonusCalculated = govtBonus + extraPercentBonus;
+
+            document.getElementById('p-total-milk').innerText = totalMilk.toFixed(2);
+            document.getElementById('p-base-amount').innerText = `₹${totalBaseAmount.toFixed(2)}`;
+            document.getElementById('p-bonus-amount').innerText = `₹${totalBonusCalculated.toFixed(2)}`;
+            document.getElementById('p-total-amount').innerText = `₹${(totalBaseAmount + totalBonusCalculated).toFixed(2)}`;
+
+            window.print();
+        }
+
+        // -------------------------------------------------------------
+        // 🔄 6. LIFE CYCLE INITIALIZATION ON LOAD
+        // -------------------------------------------------------------
+        window.onload = function() {
+            initFirebase();               // फ़ायरबेस चालू करें
+            syncDairyNameFromHomePortal(); // डेयरी का नाम पहचानें 
+            loadFromCloudBackup();        // क्लाउड से डेटा सिंक कर लें
+        }
+
+        updateDistrictDropdown();
+        renderCustomerList();
+    </script>
+</body>
+</html>
